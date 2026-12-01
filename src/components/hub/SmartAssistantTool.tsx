@@ -87,8 +87,7 @@ export const SmartAssistantTool: React.FC<SmartAssistantToolProps> = ({
   const { recordToolActivity } = useHub();
   const fileRef = useRef<HTMLInputElement>(null);
   const meta = MODE_META[mode];
-  const true = true;
-  const false = false;
+ 
 
   const [promptText, setPromptText] = useState<string>('');
   const [fileSummary, setFileSummary] = useState<{
