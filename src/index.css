@@ -1,0 +1,214 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root,
+:root[data-theme="dark"],
+.dark {
+  --bg-canvas: #071021;
+  --bg: #0c172c;
+  --bg-gradient:
+    radial-gradient(circle at 12% 10%, rgba(141, 212, 235, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 88% 16%, rgba(146, 112, 232, 0.22) 0%, transparent 48%),
+    radial-gradient(circle at 50% 92%, rgba(167, 139, 250, 0.10) 0%, transparent 50%),
+    linear-gradient(145deg, #060e1f 0%, #0a162e 52%, #0e1d3b 100%);
+  --shell: #121e36;
+  --rail: #162544;
+  --rail-2: #13203b;
+  --sf: #192948;
+  --sf2: #203358;
+  --sf3: #283f6c;
+  --bd: rgba(141, 212, 235, 0.14);
+  --bd2: rgba(141, 212, 235, 0.28);
+  --tx: #f4f8fc;
+  --mt: #9fb4cf;
+  --ac: #9270e8;
+  --ac2: #a78bfa;
+  --ac-soft: rgba(146, 112, 232, 0.18);
+  --ac-violet: #a78bfa;
+  --baby: #8dd4eb;
+  --baby-2: #bde8f5;
+  --baby-soft: rgba(141, 212, 235, 0.14);
+  --nv: #8dd4eb;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"],
+.light {
+  --bg-canvas: #ddf2fa;
+  --bg: #eef8fc;
+  --bg-gradient:
+    radial-gradient(circle at 10% 10%, rgba(141, 212, 235, 0.45) 0%, transparent 48%),
+    radial-gradient(circle at 90% 15%, rgba(234, 225, 255, 0.65) 0%, transparent 48%),
+    radial-gradient(circle at 55% 92%, rgba(189, 232, 245, 0.55) 0%, transparent 52%),
+    linear-gradient(145deg, #ddf2fa 0%, #ccecf8 52%, #bde8f5 100%);
+  --shell: #ffffff;
+  --rail: #ddf2fa;
+  --rail-2: #bde8f5;
+  --sf: #ffffff;
+  --sf2: #f3f9fc;
+  --sf3: #e3f2f9;
+  --bd: rgba(15, 35, 66, 0.08);
+  --bd2: rgba(15, 35, 66, 0.16);
+  --tx: #10203a;
+  --mt: #5b6d85;
+  --ac: #9270e8;
+  --ac2: #a78bfa;
+  --ac-soft: #eae1ff;
+  --ac-violet: #9270e8;
+  --baby: #8dd4eb;
+  --baby-2: #bde8f5;
+  --baby-soft: #ddf2fa;
+  --nv: #172554;
+  color-scheme: light;
+}
+
+html,
+body {
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  background-image: var(--bg-gradient);
+  background-attachment: fixed;
+  color: var(--tx);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hub-canvas-bg {
+  background-color: var(--bg-canvas);
+  background-image: var(--bg-gradient);
+  background-attachment: fixed;
+  background-size: cover;
+}
+
+.hub-shell-shadow {
+  box-shadow: 0 26px 70px -20px rgba(15, 35, 66, 0.14);
+}
+
+.dark .hub-shell-shadow {
+  box-shadow: 0 28px 80px -20px rgba(2, 6, 18, 0.72);
+}
+
+.hub-card-shadow {
+  box-shadow: 0 10px 28px -12px rgba(15, 35, 66, 0.08);
+}
+
+.dark .hub-card-shadow {
+  box-shadow: 0 12px 30px -12px rgba(2, 6, 18, 0.45);
+}
+
+.font-mono,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--sf3);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ac);
+}
+
+@media (max-width: 768px) {
+  html,
+  body,
+  .hub-canvas-bg {
+    background-attachment: scroll;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* STALO Agenda studio utilities */
+input[type="range"].stalo-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #e2e8f0;
+  outline: none;
+}
+
+.dark input[type="range"].stalo-slider {
+  background: #1e293b;
+}
+
+input[type="range"].stalo-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #9270e8;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(146, 112, 232, 0.35);
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease;
+}
+
+.dark input[type="range"].stalo-slider::-webkit-slider-thumb {
+  background: #a78bfa;
+  border-color: #0f172a;
+  box-shadow: 0 2px 8px rgba(167, 139, 250, 0.45);
+}
+
+input[type="range"].stalo-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #9270e8;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(146, 112, 232, 0.35);
+  cursor: pointer;
+}
+
+.preview-mat {
+  background-color: #f1f5f9;
+  background-image: radial-gradient(rgba(100, 116, 139, 0.12) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
+}
+
+.dark .preview-mat {
+  background-color: #070b14;
+  background-image: radial-gradient(rgba(148, 163, 184, 0.08) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
+}
+
+.paper-shadow {
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.06),
+    0 16px 36px -8px rgba(15, 23, 42, 0.15),
+    0 6px 12px -3px rgba(15, 23, 42, 0.06);
+}
+
+.dark .paper-shadow {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 24px 50px -10px rgba(0, 0, 0, 0.75),
+    0 8px 20px -4px rgba(0, 0, 0, 0.5);
+}
