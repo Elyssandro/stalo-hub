@@ -10,6 +10,10 @@ export type HubSectionId =
   | 'arquivos'
   | 'utilitarios'
   | 'analise_producao'
+  | 'workspace'
+  | 'flow'
+  | 'proof'
+  | 'assets'
   | 'favoritos'
   | 'historico'
   | 'configuracoes'
@@ -97,6 +101,7 @@ export interface HubToolDefinition {
   iconName: string;
   availability: ToolAvailability;
   availabilityReason?: string;
+  requiresApi?: boolean;
   keywords: string[];
   offlineCapable: boolean;
   phaseLabel: string;

@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 import {
   Clock,
+  BriefcaseBusiness,
+  Workflow,
+  ClipboardCheck,
+  Images,
   Cpu,
   FileText,
   FolderArchive,
@@ -46,6 +50,10 @@ const MENU_ITEMS: MenuEntry[] = [
   { id: 'arquivos', label: 'Arquivos', icon: <FolderArchive className="w-[18px] h-[18px] shrink-0" />, isCategory: true },
   { id: 'utilitarios', label: 'Utilitários', icon: <Wrench className="w-[18px] h-[18px] shrink-0" />, isCategory: true },
   { id: 'analise_producao', label: 'Análise e produção', icon: <Cpu className="w-[18px] h-[18px] shrink-0" />, isCategory: true },
+  { id: 'workspace', label: 'STALO WORKSPACE', icon: <BriefcaseBusiness className="w-[18px] h-[18px] shrink-0" />, dividerBefore: true },
+  { id: 'flow', label: 'STALO FLOW', icon: <Workflow className="w-[18px] h-[18px] shrink-0" /> },
+  { id: 'proof', label: 'STALO PROOF', icon: <ClipboardCheck className="w-[18px] h-[18px] shrink-0" /> },
+  { id: 'assets', label: 'STALO ASSETS', icon: <Images className="w-[18px] h-[18px] shrink-0" /> },
   { id: 'favoritos', label: 'Favoritos', icon: <Star className="w-[18px] h-[18px] shrink-0" />, dividerBefore: true },
   { id: 'historico', label: 'Histórico', icon: <Clock className="w-[18px] h-[18px] shrink-0" /> },
   { id: 'configuracoes', label: 'Configurações', icon: <Settings className="w-[18px] h-[18px] shrink-0" /> },
