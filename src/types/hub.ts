@@ -101,6 +101,7 @@ export interface HubToolDefinition {
   offlineCapable: boolean;
   phaseLabel: string;
   popular?: boolean;
+  requiresApi?: boolean;
   target?: HubToolTarget;
 }
 

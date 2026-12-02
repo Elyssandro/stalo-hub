@@ -88,9 +88,7 @@ export const UploadArea: React.FC<UploadAreaProps> = ({
       <input
         ref={folderInputRef}
         type="file"
-        // @ts-ignore
-        webkitdirectory="true"
-        directory="true"
+        {...({ webkitdirectory: 'true', directory: 'true' } as any)}
         onChange={(e) => handleFiles(e.target.files)}
         className="hidden"
       />

@@ -17,7 +17,8 @@ export type PdfCategory =
   | 'edicao'
   | 'seguranca'
   | 'analise'
-  | 'fluxos';
+  | 'fluxos'
+  | 'ia';
 
 export type PdfToolId =
   // Organização
