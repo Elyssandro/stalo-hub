@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Check,
   Database,
+  Download,
   Globe,
   Moon,
   RotateCcw,
   Smartphone,
   Sun,
   Trash2,
+  Upload,
   Wifi,
   WifiOff,
 } from 'lucide-react';
@@ -31,12 +33,15 @@ export const HubSettingsView: React.FC = () => {
     storageStats,
     favorites,
     history,
+    totalFilesProcessed,
+    restoreBackup,
     isOnline,
   } = useHub();
   const { isInstalled } = usePWAInstall();
 
   const [confirmResetAll, setConfirmResetAll] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const backupInputRef = useRef<HTMLInputElement>(null);
 
   const showTempFeedback = (msg: string) => {
     setFeedback(msg);
@@ -208,6 +213,68 @@ export const HubSettingsView: React.FC = () => {
           <div className="shrink-0">
             <PWAInstallButton compact />
           </div>
+        </div>
+      </section>
+
+      {/* Backup e restauração */}
+      <section className="rounded-[24px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hub-card-shadow p-5 sm:p-6 space-y-4">
+        <div>
+          <h2 className="text-sm font-extrabold text-[#10203A] dark:text-white">Backup e restauração</h2>
+          <p className="text-xs text-[#5B6D85] dark:text-[#9FB4CF] mt-1">
+            Exporte ou recupere favoritos, histórico, preferências e contador de arquivos. Os arquivos processados pelas ferramentas não são incluídos.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              const backup = {
+                format: 'stalo-hub-backup',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                data: { favorites, history, settings, totalFilesProcessed },
+              };
+              const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = `stalo-hub-backup-${new Date().toISOString().slice(0, 10)}.json`;
+              link.click();
+              window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+              showTempFeedback('Backup exportado com sucesso.');
+            }}
+            className="px-3.5 py-2 rounded-xl bg-[#9270E8] hover:bg-[#805DDB] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            Exportar backup
+          </button>
+          <input
+            ref={backupInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={async (event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              try {
+                const parsed = JSON.parse(await file.text()) as unknown;
+                await restoreBackup(parsed);
+                showTempFeedback('Backup restaurado. Seus dados locais foram atualizados.');
+              } catch (error) {
+                showTempFeedback(error instanceof Error ? error.message : 'Não foi possível restaurar o backup.');
+              } finally {
+                event.target.value = '';
+              }
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => backupInputRef.current?.click()}
+            className="px-3.5 py-2 rounded-xl border border-[#DCEEF7] dark:border-[#273C63] hover:bg-[#EEF8FC] dark:hover:bg-[#22355B] text-xs font-semibold text-[#172554] dark:text-[#E2EDF8] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            Restaurar backup
+          </button>
         </div>
       </section>
 
