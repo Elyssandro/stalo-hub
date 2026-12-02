@@ -51,6 +51,7 @@ const PdfAdvancedSuiteTool = lazyWithRetry(() => import('./PdfAdvancedSuiteTool'
 const StaloAgendaStudio = lazyWithRetry(() => import('../../studios/agenda/StaloAgendaStudio').then((m) => ({ default: m.StaloAgendaStudio })));
 const CardCutterStudio = lazyWithRetry(() => import('../../studios/card-cutter/CardCutterStudio').then((m) => ({ default: m.CardCutterStudio })));
 const StaloBaralhoStudio = lazyWithRetry(() => import('../../studios/baralho/StaloBaralhoStudio').then((m) => ({ default: m.StaloBaralhoStudio })));
+const StaloMoldesStudio = lazyWithRetry(() => import('../../studios/moldes/StaloMoldesStudio').then((m) => ({ default: m.StaloMoldesStudio })));
 
 interface ErrorBoundaryProps {
   toolId: string;
@@ -208,6 +209,9 @@ export const HubToolWorkspace: React.FC = () => {
       }
       if (activeTool.target.studioId === 'card_cutter') {
         return <CardCutterStudio />;
+      }
+      if (activeTool.target.studioId === 'moldes') {
+        return <StaloMoldesStudio />;
       }
       return <StaloBaralhoStudio />;
     }

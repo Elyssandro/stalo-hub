@@ -87,7 +87,7 @@ export type HubToolTarget =
   | { kind: 'files_tool'; mode: FilesToolMode }
   | { kind: 'utility_tool'; mode: UtilityToolMode }
   | { kind: 'ai_assistant_tool'; mode: AiAssistantToolMode }
-  | { kind: 'studio'; studioId: 'agenda' | 'card_cutter' | 'baralho' };
+  | { kind: 'studio'; studioId: 'agenda' | 'card_cutter' | 'baralho' | 'moldes' };
 
 export interface HubToolDefinition {
   id: string;
