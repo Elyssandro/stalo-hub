@@ -1,10 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Maximize2, Minimize2, RotateCw } from 'lucide-react';
+import { useHub } from '../../context/HubContext';
 
 export const StaloBaralhoStudio: React.FC = () => {
+  const { settings } = useHub();
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const sendThemeToIframe = () => {
+    const win = iframeRef.current?.contentWindow;
+    if (win) {
+      win.postMessage({ type: 'stalo-theme', theme: settings.theme }, '*');
+    }
+  };
 
   useEffect(() => {
     const onFsChange = () => {
@@ -13,6 +22,10 @@ export const StaloBaralhoStudio: React.FC = () => {
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
+
+  useEffect(() => {
+    sendThemeToIframe();
+  }, [settings.theme]);
 
   const toggleFullscreen = async () => {
     try {
@@ -82,8 +95,9 @@ export const StaloBaralhoStudio: React.FC = () => {
       <iframe
         ref={iframeRef}
         src="/studios/stalo-baralho.html"
+        onLoad={sendThemeToIframe}
         title="Stalo Baralho - Editor Vetorial"
-        className={`w-full border-0 bg-[#edf3fb] ${
+        className={`w-full border-0 bg-[#0c172c] ${
           isFullscreen ? 'flex-1 h-full' : 'h-[calc(100vh-14.5rem)] min-h-[680px]'
         }`}
       />
