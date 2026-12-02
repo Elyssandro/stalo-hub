@@ -180,14 +180,19 @@ export async function generatePrintPdf(
 
       if (canUseVector && card.pdfSource) {
         try {
-          const cacheKey = `${card.id}_${card.pdfSource.pageIndex}`;
+          const cacheKey = `${card.id}_${card.pdfSource.pageIndex}_${card.pdfSource.pdfBytes.byteLength}`;
           let embeddedPage = embeddedVectorPages.get(cacheKey);
 
           if (!embeddedPage) {
-            let srcDoc = loadedPdfDocs.get(card.pdfSource.pdfBytes);
+            const pdfBytesRef = card.pdfSource.pdfBytes;
+            if (pdfBytesRef.byteLength === 0) {
+              throw new Error('Buffer do PDF de origem foi destacado (detached). Reimporte o PDF.');
+            }
+            let srcDoc = loadedPdfDocs.get(pdfBytesRef);
             if (!srcDoc) {
-              srcDoc = await PDFDocument.load(card.pdfSource.pdfBytes);
-              loadedPdfDocs.set(card.pdfSource.pdfBytes, srcDoc);
+              const safeBytesCopy = pdfBytesRef.slice(0);
+              srcDoc = await PDFDocument.load(safeBytesCopy);
+              loadedPdfDocs.set(pdfBytesRef, srcDoc);
             }
             const embeddedPages = await pdfDoc.embedPdf(srcDoc, [card.pdfSource.pageIndex]);
             embeddedPage = embeddedPages[0];

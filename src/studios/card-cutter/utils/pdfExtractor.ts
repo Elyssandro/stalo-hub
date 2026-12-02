@@ -20,10 +20,12 @@ export async function extractCardsFromPdf(
   onProgress?: PdfProgressCallback
 ): Promise<CardItem[]> {
   onProgress?.(0, 100, 'Lendo arquivo PDF...');
-  const arrayBuffer = await pdfFile.arrayBuffer();
+  const rawBuffer = await pdfFile.arrayBuffer();
+  const sourcePdfBuffer = rawBuffer.slice(0);
+  const workerDataBuffer = rawBuffer.slice(0);
 
   const loadingTask = pdfjsLib.getDocument({
-    data: new Uint8Array(arrayBuffer),
+    data: new Uint8Array(workerDataBuffer),
     cMapUrl: `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/cmaps/`,
     cMapPacked: true,
   });
@@ -103,7 +105,7 @@ export async function extractCardsFromPdf(
       quantity: 1,
       detectedOrientation: orientation,
       pdfSource: {
-        pdfBytes: arrayBuffer.slice(0),
+        pdfBytes: sourcePdfBuffer.slice(0),
         pageIndex: pageNum - 1,
         originalPageWidthPt: viewport.width / 3.0,
         originalPageHeightPt: viewport.height / 3.0,
