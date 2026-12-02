@@ -2714,3 +2714,84 @@ export async function optimizePdfForWeb(
       'Otimização estrutural compatível com transmissão web aplicada sem perda visual. Observação transparente: o motor local no navegador (pdf-lib) gera Object Streams compactados (PDF 1.5+), mas NÃO gera tabela de linearização byte-range ISO 32000 Annex F ("Fast Web View") nem faz reamostragem destrutiva de fontes.',
   };
 }
+
+export interface PdfColorBarsOptions {
+  addCropMarks: boolean;
+  addRegistrationMarks: boolean;
+  addColorDensityBars: boolean;
+  addJobLabel: boolean;
+  jobName: string;
+  applyTo: 'all' | 'selected';
+  selectedPages: string;
+}
+
+export async function injectPdfColorBarsAndMarks(
+  pdfBuffer: ArrayBuffer,
+  options: PdfColorBarsOptions,
+  onProgress?: (percent: number, message: string) => void,
+  signal?: AbortSignal
+): Promise<{ bytes: Uint8Array; totalPages: number }> {
+  onProgress?.(10, 'Carregando documento PDF...');
+  const pdfDoc = await PDFDocument.load(pdfBuffer, { ignoreEncryption: true });
+  const pages = pdfDoc.getPages();
+  const totalPages = pages.length;
+
+  const targetList = parsePageNumberList(
+    options.applyTo === 'all'
+      ? Array.from({ length: totalPages }, (_, i) => i + 1).join(',')
+      : options.selectedPages,
+    totalPages
+  );
+  const targetSet = new Set(targetList);
+
+  for (let i = 0; i < totalPages; i++) {
+    if (signal?.aborted) throw new Error('Operação cancelada.');
+    if (!targetSet.has(i + 1)) continue;
+
+    const page = pages[i];
+    const { width, height } = page.getSize();
+
+    const margin = 20;
+    const barHeight = 8;
+    const barWidth = (width - margin * 2) / 4;
+
+    if (options.addColorDensityBars) {
+      // CMYK density color patches
+      page.drawRectangle({ x: margin, y: 10, width: barWidth, height: barHeight, color: rgb(0, 0.85, 0.85) }); // Cyan
+      page.drawRectangle({ x: margin + barWidth, y: 10, width: barWidth, height: barHeight, color: rgb(0.85, 0, 0.85) }); // Magenta
+      page.drawRectangle({ x: margin + barWidth * 2, y: 10, width: barWidth, height: barHeight, color: rgb(0.85, 0.85, 0) }); // Yellow
+      page.drawRectangle({ x: margin + barWidth * 3, y: 10, width: barWidth, height: barHeight, color: rgb(0, 0, 0) }); // Black
+    }
+
+    if (options.addRegistrationMarks) {
+      const rSize = 10;
+      const drawRegTarget = (cx: number, cy: number) => {
+        page.drawLine({ start: { x: cx - rSize / 2, y: cy }, end: { x: cx + rSize / 2, y: cy }, color: rgb(0, 0, 0), thickness: 0.5 });
+        page.drawLine({ start: { x: cx, y: cy - rSize / 2 }, end: { x: cx, y: cy + rSize / 2 }, color: rgb(0, 0, 0), thickness: 0.5 });
+        page.drawCircle({ x: cx, y: cy, size: rSize / 3, borderColor: rgb(0, 0, 0), borderWidth: 0.5 });
+      };
+      drawRegTarget(14, height / 2);
+      drawRegTarget(width - 14, height / 2);
+      drawRegTarget(width / 2, 14);
+      drawRegTarget(width / 2, height - 14);
+    }
+
+    if (options.addJobLabel) {
+      const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      const text = `STALO PREFLIGHT · ${options.jobName || 'JOB'} · Pág ${i + 1}/${totalPages}`;
+      page.drawText(text, {
+        x: margin,
+        y: height - 14,
+        size: 7,
+        font,
+        color: rgb(0.2, 0.2, 0.2),
+      });
+    }
+
+    onProgress?.(10 + Math.round(((i + 1) / totalPages) * 80), `Injetando barras e marcas na página ${i + 1}...`);
+  }
+
+  onProgress?.(98, 'Salvando PDF final...');
+  const bytes = await pdfDoc.save();
+  return { bytes, totalPages };
+}

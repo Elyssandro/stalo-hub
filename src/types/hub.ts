@@ -52,7 +52,8 @@ export type UtilityToolMode =
   | 'volume'
   | 'qrcode'
   | 'ruler'
-  | 'paper_sizes';
+  | 'paper_sizes'
+  | 'color_converter';
 
 export type AiAssistantToolMode =
   | 'print_suggestion'
@@ -70,7 +71,8 @@ export type PdfAdvancedToolMode =
   | 'tons_cinza'
   | 'metadados'
   | 'remover_metadados'
-  | 'otimizar_web';
+  | 'otimizar_web'
+  | 'color_bars';
 
 export type HubToolTarget =
   | { kind: 'view'; view: ViewMode }

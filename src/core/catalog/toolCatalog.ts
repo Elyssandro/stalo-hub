@@ -1139,6 +1139,18 @@ export const HUB_TOOLS: HubToolDefinition[] = [
     phaseLabel: 'Disponível',
     target: { kind: 'utility_tool', mode: 'paper_sizes' },
   },
+  {
+    id: 'util_color_converter',
+    name: 'Conversor e Amostrador de Cores',
+    category: 'utilitarios',
+    description: 'Ferramenta de referência de cores com conversão CMYK, RGB, HEX e aproximação Pantone com alerta de gama.',
+    iconName: 'Palette',
+    availability: 'disponivel',
+    keywords: ['cor', 'cmyk', 'rgb', 'pantone', 'amostra', 'conversor'],
+    offlineCapable: true,
+    phaseLabel: 'Disponível',
+    target: { kind: 'utility_tool', mode: 'color_converter' },
+  },
 
   // =========================================================
   // F. ANÁLISE E PRODUÇÃO (100% LOCAL)

@@ -372,7 +372,7 @@ export function calculateVolumeAndCubage(params: {
   };
 }
 
-// 6. Real QR Code Vector SVG & PNG Generator
+// 6. Real QR Code Vector SVG & PNG Generator with Central Logo Support
 export async function generateQrCodeAssets(
   payload: string,
   options: {
@@ -381,6 +381,7 @@ export async function generateQrCodeAssets(
     errorCorrectionLevel: 'L' | 'M' | 'Q' | 'H';
     margin: number;
     widthPx?: number;
+    logoDataUrl?: string | null;
   }
 ): Promise<{ svgString: string; pngDataUrl: string }> {
   const text = payload.trim();
@@ -388,8 +389,12 @@ export async function generateQrCodeAssets(
     throw new Error('Informe o texto, link ou configuração para gerar o QR Code.');
   }
 
+  const ecc = options.logoDataUrl && (options.errorCorrectionLevel === 'L' || options.errorCorrectionLevel === 'M')
+    ? 'H'
+    : options.errorCorrectionLevel;
+
   const opts = {
-    errorCorrectionLevel: options.errorCorrectionLevel,
+    errorCorrectionLevel: ecc,
     margin: Math.max(0, Math.min(8, Math.round(options.margin))),
     color: {
       dark: options.darkColor,
@@ -398,8 +403,79 @@ export async function generateQrCodeAssets(
     width: options.widthPx || 512,
   };
 
-  const svgString = await QRCode.toString(text, { ...opts, type: 'svg' });
-  const pngDataUrl = await QRCode.toDataURL(text, { ...opts, type: 'image/png' });
+  let svgString = await QRCode.toString(text, { ...opts, type: 'svg' });
+  let pngDataUrl = await QRCode.toDataURL(text, { ...opts, type: 'image/png' });
+
+  if (options.logoDataUrl) {
+    // Inject logo into SVG string
+    const viewBoxMatch = svgString.match(/viewBox="0 0 (\d+) (\d+)"/);
+    if (viewBoxMatch) {
+      const w = parseInt(viewBoxMatch[1], 10);
+      const h = parseInt(viewBoxMatch[2], 10);
+      const logoW = Math.round(w * 0.22);
+      const logoH = Math.round(h * 0.22);
+      const logoX = (w - logoW) / 2;
+      const logoY = (h - logoH) / 2;
+      const pad = 3;
+
+      const logoGroup = `
+        <g id="central-logo-group">
+          <rect x="${logoX - pad}" y="${logoY - pad}" width="${logoW + pad * 2}" height="${logoH + pad * 2}" rx="4" fill="${options.lightColor}" stroke="${options.darkColor}" stroke-width="1.5" />
+          <image href="${options.logoDataUrl}" x="${logoX}" y="${logoY}" width="${logoW}" height="${logoH}" preserveAspectRatio="xMidYMid meet" />
+        </g>
+      `;
+      svgString = svgString.replace('</svg>', `${logoGroup}</svg>`);
+    }
+
+    // Compose PNG with logo using HTML Canvas
+    try {
+      pngDataUrl = await new Promise<string>((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            reject(new Error('Canvas context not available'));
+            return;
+          }
+          ctx.drawImage(img, 0, 0);
+
+          const logoImg = new Image();
+          logoImg.crossOrigin = 'anonymous';
+          logoImg.onload = () => {
+            const size = Math.round(canvas.width * 0.22);
+            const x = (canvas.width - size) / 2;
+            const y = (canvas.height - size) / 2;
+            const pad = 6;
+
+            ctx.fillStyle = options.lightColor;
+            ctx.strokeStyle = options.darkColor;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            if (typeof ctx.roundRect === 'function') {
+              ctx.roundRect(x - pad, y - pad, size + pad * 2, size + pad * 2, 8);
+            } else {
+              ctx.rect(x - pad, y - pad, size + pad * 2, size + pad * 2);
+            }
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.drawImage(logoImg, x, y, size, size);
+            resolve(canvas.toDataURL('image/png'));
+          };
+          logoImg.onerror = () => resolve(pngDataUrl);
+          logoImg.src = options.logoDataUrl!;
+        };
+        img.onerror = () => reject(new Error('Failed to load QR PNG'));
+        img.src = pngDataUrl;
+      });
+    } catch {
+      // ignore
+    }
+  }
 
   return { svgString, pngDataUrl };
 }
@@ -434,3 +510,169 @@ export const PAPER_SIZES_REFERENCE: PaperSizeSpec[] = [
   { id: 'aa', series: 'Americano / Offset', name: 'Folha AA (76×112)', widthMm: 760, heightMm: 1120, usage: 'Folha mãe Offset grande formato' },
   { id: 'germ', series: 'Americano / Offset', name: 'Germânico (64×88)', widthMm: 640, heightMm: 880, usage: 'Folha mãe editorial e livros' },
 ];
+
+// =========================================================
+// 8. COLOR CONVERTER, SAMPLER & PANTONE MATCHER ENGINE
+// =========================================================
+
+export interface PantoneSwatch {
+  name: string;
+  code: string;
+  hex: string;
+  rgb: { r: number; g: number; b: number };
+  cmyk: { c: number; m: number; y: number; k: number };
+}
+
+export const PANTONE_REFERENCE_LIBRARY: PantoneSwatch[] = [
+  { name: 'Pantone Process Cyan C', code: 'Cyan C', hex: '#0085CA', rgb: { r: 0, g: 133, b: 202 }, cmyk: { c: 100, m: 0, y: 0, k: 0 } },
+  { name: 'Pantone Process Magenta C', code: 'Magenta C', hex: '#EC008C', rgb: { r: 236, g: 0, b: 140 }, cmyk: { c: 0, m: 100, y: 0, k: 0 } },
+  { name: 'Pantone Process Yellow C', code: 'Yellow C', hex: '#FFED00', rgb: { r: 255, g: 237, b: 0 }, cmyk: { c: 0, m: 0, y: 100, k: 0 } },
+  { name: 'Pantone Black 6 C', code: 'Black 6 C', hex: '#101820', rgb: { r: 16, g: 24, b: 32 }, cmyk: { c: 100, m: 79, y: 54, k: 93 } },
+  { name: 'Pantone Reflex Blue C', code: 'Reflex Blue C', hex: '#001489', rgb: { r: 0, g: 20, b: 137 }, cmyk: { c: 100, m: 89, y: 0, k: 5 } },
+  { name: 'Pantone Orange 021 C', code: 'Orange 021 C', hex: '#FE5000', rgb: { r: 254, g: 80, b: 0 }, cmyk: { c: 0, m: 65, y: 100, k: 0 } },
+  { name: 'Pantone Red 032 C', code: 'Red 032 C', hex: '#EF3340', rgb: { r: 239, g: 51, b: 64 }, cmyk: { c: 0, m: 90, y: 86, k: 0 } },
+  { name: 'Pantone Green C', code: 'Green C', hex: '#00AB66', rgb: { r: 0, g: 171, b: 102 }, cmyk: { c: 84, m: 0, y: 78, k: 0 } },
+  { name: 'Pantone Purple C', code: 'Purple C', hex: '#BB2582', rgb: { r: 187, g: 37, b: 130 }, cmyk: { c: 20, m: 95, y: 0, k: 0 } },
+  { name: 'Pantone Warm Red C', code: 'Warm Red C', hex: '#F9423A', rgb: { r: 249, g: 66, b: 58 }, cmyk: { c: 0, m: 85, y: 80, k: 0 } },
+  { name: 'Pantone Yellow 012 C', code: 'Yellow 012 C', hex: '#FFD700', rgb: { r: 255, g: 215, b: 0 }, cmyk: { c: 0, m: 12, y: 100, k: 0 } },
+  { name: 'Pantone Cool Gray 7 C', code: 'Cool Gray 7 C', hex: '#97999B', rgb: { r: 151, g: 153, b: 155 }, cmyk: { c: 0, m: 0, y: 0, k: 45 } },
+  { name: 'Pantone Gold 871 C', code: '871 C (Gold)', hex: '#827854', rgb: { r: 130, g: 120, b: 84 }, cmyk: { c: 35, m: 35, y: 65, k: 30 } },
+  { name: 'Pantone Silver 877 C', code: '877 C (Silver)', hex: '#8A8D8F', rgb: { r: 138, g: 141, b: 143 }, cmyk: { c: 20, m: 15, y: 15, k: 45 } },
+  { name: 'Pantone Rhodamine Red C', code: 'Rhodamine Red C', hex: '#E10098', rgb: { r: 225, g: 0, b: 152 }, cmyk: { c: 0, m: 100, y: 10, k: 0 } },
+  { name: 'Pantone Rubine Red C', code: 'Rubine Red C', hex: '#CE0058', rgb: { r: 206, g: 0, b: 88 }, cmyk: { c: 0, m: 100, y: 40, k: 0 } },
+  { name: 'Pantone Violet C', code: 'Violet C', hex: '#40009D', rgb: { r: 64, g: 0, b: 157 }, cmyk: { c: 90, m: 100, y: 0, k: 0 } },
+  { name: 'Pantone Rhodamine Blue C', code: 'Rhodamine Blue C', hex: '#0033A0', rgb: { r: 0, g: 51, b: 160 }, cmyk: { c: 100, m: 75, y: 0, k: 0 } },
+];
+
+export function rgbToCmyk(r: number, g: number, b: number): { c: number; m: number; y: number; k: number } {
+  let c = 1 - r / 255;
+  let m = 1 - g / 255;
+  let y = 1 - b / 255;
+  let k = Math.min(c, Math.min(m, y));
+  
+  if (k === 1) {
+    return { c: 0, m: 0, y: 0, k: 100 };
+  }
+  
+  c = Math.round(((c - k) / (1 - k)) * 100);
+  m = Math.round(((m - k) / (1 - k)) * 100);
+  y = Math.round(((y - k) / (1 - k)) * 100);
+  k = Math.round(k * 100);
+  
+  return { c, m, y, k };
+}
+
+export function cmykToRgb(c: number, m: number, y: number, k: number): { r: number; g: number; b: number } {
+  const cc = c / 100;
+  const mm = m / 100;
+  const yy = y / 100;
+  const kk = k / 100;
+
+  const r = Math.round(255 * (1 - cc) * (1 - kk));
+  const g = Math.round(255 * (1 - mm) * (1 - kk));
+  const b = Math.round(255 * (1 - yy) * (1 - kk));
+
+  return { r: Math.max(0, Math.min(255, r)), g: Math.max(0, Math.min(255, g)), b: Math.max(0, Math.min(255, b)) };
+}
+
+export function rgbToHex(r: number, g: number, b: number): string {
+  const toHex = (n: number) => {
+    const clamped = Math.max(0, Math.min(255, Math.round(n)));
+    const hex = clamped.toString(16);
+    return hex.length === 1 ? '0' + hex : hex;
+  };
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+}
+
+export function hexToRgb(hex: string): { r: number; g: number; b: number } {
+  let clean = hex.replace('#', '');
+  if (clean.length === 3) {
+    clean = clean.split('').map(c => c + c).join('');
+  }
+  const num = parseInt(clean, 16);
+  if (isNaN(num)) return { r: 0, g: 0, b: 0 };
+  return {
+    r: (num >> 16) & 255,
+    g: (num >> 8) & 255,
+    b: num & 255
+  };
+}
+
+export function rgbToHsl(r: number, g: number, b: number): { h: number; s: number; l: number } {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case rn: h = (gn - bn) / d + (gn < bn ? 6 : 0); break;
+      case gn: h = (bn - rn) / d + 2; break;
+      case bn: h = (rn - gn) / d + 4; break;
+    }
+    h /= 6;
+  }
+
+  return {
+    h: Math.round(h * 360),
+    s: Math.round(s * 100),
+    l: Math.round(l * 100)
+  };
+}
+
+export function findNearestPantone(r: number, g: number, b: number): PantoneSwatch & { deltaE: number } {
+  let best = PANTONE_REFERENCE_LIBRARY[0];
+  let minDiff = Infinity;
+
+  for (const p of PANTONE_REFERENCE_LIBRARY) {
+    const dr = p.rgb.r - r;
+    const dg = p.rgb.g - g;
+    const db = p.rgb.b - b;
+    const diff = Math.sqrt(dr * dr + dg * dg + db * db);
+    if (diff < minDiff) {
+      minDiff = diff;
+      best = p;
+    }
+  }
+
+  return { ...best, deltaE: Math.round((minDiff / 441.67) * 100) };
+}
+
+export function analyzePrintCompatibility(r: number, g: number, b: number, c: number, m: number, y: number, k: number) {
+  const tac = c + m + y + k;
+  const warnings: string[] = [];
+  let recommendation = 'Excelente para impressão offset e digital.';
+  let isGamutSafe = true;
+
+  if (tac > 320) {
+    warnings.push(`TAC (Cobertura Total de Tinta) de ${tac}% excede o limite recomendado para offset (máx 300-320%). Risco de decalque e manchamento.`);
+    isGamutSafe = false;
+    recommendation = 'Reduza a densidade de CMYK para evitar acúmulo excessivo de tinta.';
+  } else if (tac > 300) {
+    warnings.push(`TAC de ${tac}% está no limite superior para papéis revestidos (couchê). Atenção à secagem.`);
+  }
+
+  const maxChannel = Math.max(r, g, b);
+  const minChannel = Math.min(r, g, b);
+  const saturation = maxChannel === 0 ? 0 : (maxChannel - minChannel) / maxChannel;
+
+  if (saturation > 0.85 && maxChannel > 220) {
+    warnings.push('Cor altamente saturada (tipo RGB puro / tela). Na conversão para CMYK offset, haverá perda perceptível de vivacidade (fora de gama).');
+    recommendation = 'Considere ajustar visualmente em CMYK ou utilizar spot color (Pantone) se alta fidelidade de brilho for exigida.';
+  }
+
+  if (k > 90 && (c > 0 || m > 0 || y > 0)) {
+    recommendation = 'Preto Rico (Rich Black) ideal para grandes áreas chapadas. Não recomendado para textos pequenos (< 10pt).';
+  } else if (k === 100 && c === 0 && m === 0 && y === 0) {
+    recommendation = 'Preto 100% K puro ideal para textos e linhas finas.';
+  }
+
+  return { tac, warnings, recommendation, isGamutSafe };
+}

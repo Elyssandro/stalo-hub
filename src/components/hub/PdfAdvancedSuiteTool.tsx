@@ -156,6 +156,11 @@ const MODE_META: Record<
     subtitle:
       'Analise a árvore interna de objetos, compacte com Object Streams (PDF 1.5+), remova objetos órfãos opcionais e compare o ganho real de bytes.',
   },
+  color_bars: {
+    title: 'Barras de Controle e Marcas',
+    subtitle:
+      'Injeção de barras de cor (CMYK densidade), escalas e marcas de registro/corte em arquivos PDF para pré-impressão.',
+  },
 };
 
 function bytesToBlobUrl(bytes: Uint8Array, mimeType: string): string {

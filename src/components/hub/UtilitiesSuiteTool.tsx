@@ -28,7 +28,16 @@ import {
   PercentageMode,
   UNIT_CATEGORIES,
   UnitCategoryId,
+  rgbToCmyk,
+  cmykToRgb,
+  rgbToHex,
+  hexToRgb,
+  rgbToHsl,
+  findNearestPantone,
+  analyzePrintCompatibility,
+  PANTONE_REFERENCE_LIBRARY,
 } from '../../lib/utilitiesEngine';
+import JSZip from 'jszip';
 import { UtilityToolMode } from '../../types/hub';
 import { useHub } from '../../context/HubContext';
 
@@ -95,10 +104,23 @@ export const UtilitiesSuiteTool: React.FC<UtilitiesSuiteToolProps> = ({
   const [qrSvg, setQrSvg] = useState<string>('');
   const [qrPngUrl, setQrPngUrl] = useState<string>('');
   const [qrErr, setQrErr] = useState<string | null>(null);
+  const [qrGenMode, setQrGenMode] = useState<'single' | 'batch'>('single');
+  const [qrLogoUrl, setQrLogoUrl] = useState<string | null>(null);
+  const [qrBatchText, setQrBatchText] = useState<string>('https://stalohub.app/item-1\nhttps://stalohub.app/item-2\nhttps://stalohub.app/item-3');
+  const [isGeneratingBatch, setIsGeneratingBatch] = useState<boolean>(false);
 
   // 7. Ruler state
   const [rulerPpi, setRulerPpi] = useState<number>(96);
   const [rulerOrientation, setRulerOrientation] = useState<'cm' | 'in'>('cm');
+
+  // Color Converter & Sampler state
+  const [colorR, setColorR] = useState<number>(30);
+  const [colorG, setColorG] = useState<number>(130);
+  const [colorB, setColorB] = useState<number>(240);
+  const [sampledImageSrc, setSampledImageSrc] = useState<string | null>(null);
+  const [sampledImageName, setSampledImageName] = useState<string | null>(null);
+  const [isAnalyzingImage, setIsAnalyzingImage] = useState<boolean>(false);
+  const [extractedPalette, setExtractedPalette] = useState<Array<{ r: number; g: number; b: number; hex: string; name: string }>>([]);
 
   // 8. Paper sizes reference state
   const [paperFilter, setPaperFilter] = useState<string>('todos');
@@ -136,14 +158,15 @@ export const UtilitiesSuiteTool: React.FC<UtilitiesSuiteToolProps> = ({
   }, [qrMode, qrText, wifiSec, wifiSsid, wifiPass, waPhone, waMsg]);
 
   useEffect(() => {
-    if (mode !== 'qrcode') return;
+    if (mode !== 'qrcode' || qrGenMode !== 'single') return;
     let active = true;
     setQrErr(null);
     generateQrCodeAssets(qrPayload, {
       darkColor: qrDark,
       lightColor: qrLight,
-      errorCorrectionLevel: qrEcc,
+      errorCorrectionLevel: qrLogoUrl ? 'H' : qrEcc,
       margin: qrMargin,
+      logoDataUrl: qrLogoUrl,
     })
       .then((res) => {
         if (!active) return;
@@ -157,7 +180,7 @@ export const UtilitiesSuiteTool: React.FC<UtilitiesSuiteToolProps> = ({
     return () => {
       active = false;
     };
-  }, [mode, qrPayload, qrDark, qrLight, qrEcc, qrMargin]);
+  }, [mode, qrGenMode, qrPayload, qrDark, qrLight, qrEcc, qrMargin, qrLogoUrl]);
 
   const cardCls =
     'rounded-2xl bg-white/95 dark:bg-[#0e192d]/95 border border-slate-200 dark:border-slate-800/90 p-5';
@@ -760,7 +783,7 @@ export const UtilitiesSuiteTool: React.FC<UtilitiesSuiteToolProps> = ({
   }
 
   // =========================================================
-  // 6. GERADOR DE QR CODE (SVG + PNG)
+  // 6. GERADOR DE QR CODE (SVG + PNG) COM LOGO CENTRAL E LOTE
   // =========================================================
   if (mode === 'qrcode') {
     const downloadSvg = () => {
@@ -802,140 +825,329 @@ export const UtilitiesSuiteTool: React.FC<UtilitiesSuiteToolProps> = ({
       recordToolActivity(toolId, 1, 'sucesso', 'QR Code PNG exportado');
     };
 
+    const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        setQrLogoUrl(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    };
+
+    const handleGenerateBatch = async () => {
+      const lines = qrBatchText.split('\n').map((l) => l.trim()).filter(Boolean);
+      if (lines.length === 0) {
+        setQrErr('Insira pelo menos um link ou texto por linha para o lote.');
+        return;
+      }
+      setIsGeneratingBatch(true);
+      setQrErr(null);
+      try {
+        const zip = new JSZip();
+        const folder = zip.folder('qr_codes_lote') || zip;
+        for (let i = 0; i < lines.length; i++) {
+          const res = await generateQrCodeAssets(lines[i], {
+            darkColor: qrDark,
+            lightColor: qrLight,
+            errorCorrectionLevel: qrLogoUrl ? 'H' : qrEcc,
+            margin: qrMargin,
+            logoDataUrl: qrLogoUrl,
+          });
+          folder.file(`qrcode_${i + 1}.svg`, res.svgString);
+          const base64Data = res.pngDataUrl.split(',')[1];
+          if (base64Data) {
+            folder.file(`qrcode_${i + 1}.png`, base64Data, { base64: true });
+          }
+        }
+        const content = await zip.generateAsync({ type: 'blob' });
+        const name = `stalo_qr_codes_lote_${Date.now()}.zip`;
+        registerSessionArtifact({
+          fileName: name,
+          mimeType: 'application/zip',
+          sizeBytes: content.size,
+          toolId,
+          blob: content,
+        });
+        const url = URL.createObjectURL(content);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        a.click();
+        URL.revokeObjectURL(url);
+        recordToolActivity(toolId, lines.length, 'sucesso', `Lote de ${lines.length} QR Codes gerado (ZIP)`);
+      } catch (err) {
+        setQrErr(err instanceof Error ? err.message : 'Erro ao gerar lote de QR Codes.');
+      } finally {
+        setIsGeneratingBatch(false);
+      }
+    };
+
     return (
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className={`lg:col-span-6 space-y-4 ${cardCls}`}>
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                ['texto', 'Link / Texto'],
-                ['wifi', 'Rede Wi-Fi'],
-                ['whatsapp', 'WhatsApp'],
-              ] as const
-            ).map(([m, label]) => (
+      <div className="space-y-5">
+        {/* Mode Selector & Logo Upload Header Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-white/95 dark:bg-[#0e192d]/95 border border-slate-200 dark:border-slate-800/90">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setQrGenMode('single')}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                qrGenMode === 'single'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+              }`}
+            >
+              Gerador Único
+            </button>
+            <button
+              type="button"
+              onClick={() => setQrGenMode('batch')}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+                qrGenMode === 'batch'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+              }`}
+            >
+              Gerador em Lote (ZIP)
+            </button>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {qrLogoUrl ? (
+              <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                <img src={qrLogoUrl} alt="Logo central" className="w-5 h-5 object-contain rounded" />
+                <span className="text-xs font-medium text-slate-700 dark:text-slate-200">Logo Ativo (ECC H)</span>
+                <button
+                  type="button"
+                  onClick={() => setQrLogoUrl(null)}
+                  className="text-xs text-rose-500 hover:text-rose-700 font-bold ml-1 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+            ) : (
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer transition-colors border border-slate-200 dark:border-slate-700">
+                <span>➕ Adicionar Logo Central</span>
+                <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
+              </label>
+            )}
+          </div>
+        </div>
+
+        {qrGenMode === 'single' ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className={`lg:col-span-6 space-y-4 ${cardCls}`}>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    ['texto', 'Link / Texto'],
+                    ['wifi', 'Rede Wi-Fi'],
+                    ['whatsapp', 'WhatsApp'],
+                  ] as const
+                ).map(([m, label]) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setQrMode(m)}
+                    className={`py-2 px-3 rounded-xl text-xs font-semibold border cursor-pointer ${
+                      qrMode === m
+                        ? 'bg-blue-600 border-blue-600 text-white'
+                        : 'bg-slate-50 dark:bg-[#091224] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {qrMode === 'texto' && (
+                <div>
+                  <label className={labelCls}>URL ou conteúdo textual</label>
+                  <textarea
+                    rows={3}
+                    value={qrText}
+                    onChange={(e) => setQrText(e.target.value)}
+                    className={inputCls}
+                    placeholder="https://..."
+                  />
+                </div>
+              )}
+
+              {qrMode === 'wifi' && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className={labelCls}>Nome da rede (SSID)</label>
+                    <input type="text" value={wifiSsid} onChange={(e) => setWifiSsid(e.target.value)} className={inputCls} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Senha</label>
+                    <input type="text" value={wifiPass} onChange={(e) => setWifiPass(e.target.value)} className={inputCls} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Segurança</label>
+                    <select value={wifiSec} onChange={(e) => setWifiSec(e.target.value as 'WPA' | 'WEP' | 'nopass')} className={inputCls}>
+                      <option value="WPA">WPA/WPA2</option>
+                      <option value="WEP">WEP</option>
+                      <option value="nopass">Aberta</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {qrMode === 'whatsapp' && (
+                <div className="space-y-3">
+                  <div>
+                    <label className={labelCls}>Telefone c/ DDI e DDD</label>
+                    <input type="text" value={waPhone} onChange={(e) => setWaPhone(e.target.value)} placeholder="5511999999999" className={inputCls} />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Mensagem automática</label>
+                    <input type="text" value={waMsg} onChange={(e) => setWaMsg(e.target.value)} className={inputCls} />
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                <div>
+                  <label className={labelCls}>Cor módulos</label>
+                  <input type="color" value={qrDark} onChange={(e) => setQrDark(e.target.value)} className="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent cursor-pointer" />
+                </div>
+                <div>
+                  <label className={labelCls}>Cor fundo</label>
+                  <input type="color" value={qrLight} onChange={(e) => setQrLight(e.target.value)} className="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent cursor-pointer" />
+                </div>
+                <div>
+                  <label className={labelCls}>Correção erro</label>
+                  <select value={qrEcc} onChange={(e) => setQrEcc(e.target.value as 'L' | 'M' | 'Q' | 'H')} className={inputCls}>
+                    <option value="L">L (7%)</option>
+                    <option value="M">M (15%)</option>
+                    <option value="Q">Q (25%)</option>
+                    <option value="H">H (30%)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={labelCls}>Margem (módulos)</label>
+                  <input type="number" min={0} max={8} value={qrMargin} onChange={(e) => setQrMargin(Number(e.target.value) || 0)} className={inputCls} />
+                </div>
+              </div>
+
+              {qrErr && (
+                <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 flex items-center gap-2 text-xs text-rose-600 dark:text-rose-300">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{qrErr}</span>
+                </div>
+              )}
+            </div>
+
+            <div className={`lg:col-span-6 flex flex-col items-center justify-center space-y-4 ${cardCls}`}>
+              {qrPngUrl ? (
+                <>
+                  <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white relative">
+                    <img src={qrPngUrl} alt="QR Code gerado" className="w-56 h-56 object-contain" />
+                    {qrLogoUrl && (
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <div className="w-12 h-12 bg-white dark:bg-slate-900 rounded-lg shadow-md border border-slate-200 dark:border-slate-700 flex items-center justify-center p-1">
+                          <img src={qrLogoUrl} alt="Logo" className="w-full h-full object-contain" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2.5">
+                    <button
+                      type="button"
+                      onClick={downloadSvg}
+                      className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Baixar SVG Vetorial</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={downloadPng}
+                      className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Baixar PNG (512 px)</span>
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <QrCode className="w-10 h-10 text-slate-400" />
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className={`lg:col-span-7 space-y-4 ${cardCls}`}>
+              <div>
+                <label className={labelCls}>Lista de links ou textos (um por linha)</label>
+                <textarea
+                  rows={8}
+                  value={qrBatchText}
+                  onChange={(e) => setQrBatchText(e.target.value)}
+                  className={inputCls}
+                  placeholder="https://site.com/1&#10;https://site.com/2&#10;https://site.com/3"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Cada linha gerará um arquivo SVG e PNG independente compactado dentro de um arquivo ZIP.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                <div>
+                  <label className={labelCls}>Cor módulos</label>
+                  <input type="color" value={qrDark} onChange={(e) => setQrDark(e.target.value)} className="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent cursor-pointer" />
+                </div>
+                <div>
+                  <label className={labelCls}>Cor fundo</label>
+                  <input type="color" value={qrLight} onChange={(e) => setQrLight(e.target.value)} className="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent cursor-pointer" />
+                </div>
+                <div>
+                  <label className={labelCls}>Margem</label>
+                  <input type="number" min={0} max={8} value={qrMargin} onChange={(e) => setQrMargin(Number(e.target.value) || 0)} className={inputCls} />
+                </div>
+              </div>
+
+              {qrErr && (
+                <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 flex items-center gap-2 text-xs text-rose-600 dark:text-rose-300">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{qrErr}</span>
+                </div>
+              )}
+            </div>
+
+            <div className={`lg:col-span-5 flex flex-col items-center justify-center space-y-4 ${cardCls} text-center`}>
+              <div className="w-14 h-14 rounded-2xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
+                <QrCode className="w-7 h-7" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Gerador em Lote de QR Codes</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Gere múltiplos QR codes com cores customizadas e logotipo central opcional em um único arquivo ZIP.
+                </p>
+              </div>
+
               <button
-                key={m}
                 type="button"
-                onClick={() => setQrMode(m)}
-                className={`py-2 px-3 rounded-xl text-xs font-semibold border cursor-pointer ${
-                  qrMode === m
-                    ? 'bg-blue-600 border-blue-600 text-white'
-                    : 'bg-slate-50 dark:bg-[#091224] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
-                }`}
+                disabled={isGeneratingBatch}
+                onClick={handleGenerateBatch}
+                className="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer shadow-md"
               >
-                {label}
+                {isGeneratingBatch ? (
+                  <>
+                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>Gerando ZIP em lote...</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4" />
+                    <span>Gerar e Baixar ZIP com todos os QR Codes</span>
+                  </>
+                )}
               </button>
-            ))}
-          </div>
-
-          {qrMode === 'texto' && (
-            <div>
-              <label className={labelCls}>URL ou conteúdo textual</label>
-              <textarea
-                rows={3}
-                value={qrText}
-                onChange={(e) => setQrText(e.target.value)}
-                className={inputCls}
-                placeholder="https://..."
-              />
-            </div>
-          )}
-
-          {qrMode === 'wifi' && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className={labelCls}>Nome da rede (SSID)</label>
-                <input type="text" value={wifiSsid} onChange={(e) => setWifiSsid(e.target.value)} className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>Senha</label>
-                <input type="text" value={wifiPass} onChange={(e) => setWifiPass(e.target.value)} className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>Segurança</label>
-                <select value={wifiSec} onChange={(e) => setWifiSec(e.target.value as 'WPA' | 'WEP' | 'nopass')} className={inputCls}>
-                  <option value="WPA">WPA/WPA2</option>
-                  <option value="WEP">WEP</option>
-                  <option value="nopass">Aberta</option>
-                </select>
-              </div>
-            </div>
-          )}
-
-          {qrMode === 'whatsapp' && (
-            <div className="space-y-3">
-              <div>
-                <label className={labelCls}>Telefone c/ DDI e DDD</label>
-                <input type="text" value={waPhone} onChange={(e) => setWaPhone(e.target.value)} placeholder="5511999999999" className={inputCls} />
-              </div>
-              <div>
-                <label className={labelCls}>Mensagem automática</label>
-                <input type="text" value={waMsg} onChange={(e) => setWaMsg(e.target.value)} className={inputCls} />
-              </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800/80">
-            <div>
-              <label className={labelCls}>Cor módulos</label>
-              <input type="color" value={qrDark} onChange={(e) => setQrDark(e.target.value)} className="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent cursor-pointer" />
-            </div>
-            <div>
-              <label className={labelCls}>Cor fundo</label>
-              <input type="color" value={qrLight} onChange={(e) => setQrLight(e.target.value)} className="w-full h-9 rounded-lg border border-slate-200 dark:border-slate-800 bg-transparent cursor-pointer" />
-            </div>
-            <div>
-              <label className={labelCls}>Correção erro</label>
-              <select value={qrEcc} onChange={(e) => setQrEcc(e.target.value as 'L' | 'M' | 'Q' | 'H')} className={inputCls}>
-                <option value="L">L (7%)</option>
-                <option value="M">M (15%)</option>
-                <option value="Q">Q (25%)</option>
-                <option value="H">H (30%)</option>
-              </select>
-            </div>
-            <div>
-              <label className={labelCls}>Margem (módulos)</label>
-              <input type="number" min={0} max={8} value={qrMargin} onChange={(e) => setQrMargin(Number(e.target.value) || 0)} className={inputCls} />
             </div>
           </div>
-
-          {qrErr && (
-            <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 p-3 flex items-center gap-2 text-xs text-rose-600 dark:text-rose-300">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{qrErr}</span>
-            </div>
-          )}
-        </div>
-
-        <div className={`lg:col-span-6 flex flex-col items-center justify-center space-y-4 ${cardCls}`}>
-          {qrPngUrl ? (
-            <>
-              <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white">
-                <img src={qrPngUrl} alt="QR Code gerado" className="w-56 h-56 object-contain" />
-              </div>
-              <div className="flex flex-wrap gap-2.5">
-                <button
-                  type="button"
-                  onClick={downloadSvg}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Baixar SVG Vetorial</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={downloadPng}
-                  className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Baixar PNG (512 px)</span>
-                </button>
-              </div>
-            </>
-          ) : (
-            <QrCode className="w-10 h-10 text-slate-400" />
-          )}
-        </div>
+        )}
       </div>
     );
   }
@@ -1051,6 +1263,421 @@ export const UtilitiesSuiteTool: React.FC<UtilitiesSuiteToolProps> = ({
                 </React.Fragment>
               );
             })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================
+  // 8. CONVERSOR E AMOSTRADOR DE CORES (CMYK / RGB / PANTONE)
+  // =========================================================
+  if (mode === 'color_converter') {
+    const currentHex = rgbToHex(colorR, colorG, colorB);
+    const currentCmyk = rgbToCmyk(colorR, colorG, colorB);
+    const currentHsl = rgbToHsl(colorR, colorG, colorB);
+    const nearestPantone = findNearestPantone(colorR, colorG, colorB);
+    const printAnalysis = analyzePrintCompatibility(colorR, colorG, colorB, currentCmyk.c, currentCmyk.m, currentCmyk.y, currentCmyk.k);
+
+    const handleFileUploadForSampling = async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      setSampledImageName(file.name);
+      setIsAnalyzingImage(true);
+
+      try {
+        if (file.type === 'application/pdf') {
+          const arrayBuffer = await file.arrayBuffer();
+          const pdfjsLib = await import('pdfjs-dist');
+          if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.mjs`;
+          }
+          const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+          const pdfDoc = await loadingTask.promise;
+          const page = await pdfDoc.getPage(1);
+          const viewport = page.getViewport({ scale: 1.5 });
+          const canvas = document.createElement('canvas');
+          const context = canvas.getContext('2d');
+          canvas.height = viewport.height;
+          canvas.width = viewport.width;
+          if (context) {
+            await page.render({ canvasContext: context, viewport, canvas }).promise;
+            const dataUrl = canvas.toDataURL('image/png');
+            setSampledImageSrc(dataUrl);
+
+            const samplePalette: Array<{ r: number; g: number; b: number; hex: string; name: string }> = [];
+            const imgObj = new Image();
+            imgObj.src = dataUrl;
+            imgObj.onload = () => {
+              const pCanvas = document.createElement('canvas');
+              pCanvas.width = 100;
+              pCanvas.height = 100;
+              const pCtx = pCanvas.getContext('2d');
+              if (pCtx) {
+                pCtx.drawImage(imgObj, 0, 0, 100, 100);
+                for (let px = 10; px < 100; px += 20) {
+                  for (let py = 10; py < 100; py += 20) {
+                    const pData = pCtx.getImageData(px, py, 1, 1).data;
+                    const pr = pData[0];
+                    const pg = pData[1];
+                    const pb = pData[2];
+                    const pHex = rgbToHex(pr, pg, pb);
+                    const pMatch = findNearestPantone(pr, pg, pb);
+                    if (!samplePalette.some(item => item.hex === pHex)) {
+                      samplePalette.push({ r: pr, g: pg, b: pb, hex: pHex, name: pMatch.name });
+                    }
+                  }
+                }
+                setExtractedPalette(samplePalette.slice(0, 12));
+              }
+            };
+          }
+        } else {
+          const reader = new FileReader();
+          reader.onload = (evt) => {
+            const result = evt.target?.result as string;
+            setSampledImageSrc(result);
+
+            const imgObj = new Image();
+            imgObj.onload = () => {
+              const pCanvas = document.createElement('canvas');
+              pCanvas.width = 100;
+              pCanvas.height = 100;
+              const pCtx = pCanvas.getContext('2d');
+              if (pCtx) {
+                pCtx.drawImage(imgObj, 0, 0, 100, 100);
+                const samplePalette: Array<{ r: number; g: number; b: number; hex: string; name: string }> = [];
+                for (let px = 10; px < 100; px += 20) {
+                  for (let py = 10; py < 100; py += 20) {
+                    const pData = pCtx.getImageData(px, py, 1, 1).data;
+                    const pr = pData[0];
+                    const pg = pData[1];
+                    const pb = pData[2];
+                    const pHex = rgbToHex(pr, pg, pb);
+                    const pMatch = findNearestPantone(pr, pg, pb);
+                    if (!samplePalette.some(item => item.hex === pHex)) {
+                      samplePalette.push({ r: pr, g: pg, b: pb, hex: pHex, name: pMatch.name });
+                    }
+                  }
+                }
+                setExtractedPalette(samplePalette.slice(0, 12));
+              }
+            };
+            imgObj.src = result;
+          };
+          reader.readAsDataURL(file);
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setIsAnalyzingImage(false);
+      }
+    };
+
+    return (
+      <div className="space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7 space-y-5">
+            <div className={`space-y-4 ${cardCls}`}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                    Conversor e Seletor de Cores
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Insira valores HEX, RGB, CMYK ou selecione no espectro/roda de cores.
+                  </p>
+                </div>
+                <div
+                  style={{ backgroundColor: currentHex }}
+                  className="w-12 h-12 rounded-xl shadow-inner border border-white/20 flex items-center justify-center"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Seletor Visual / Espectro
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="color"
+                      value={currentHex}
+                      onChange={(e) => {
+                        const rgb = hexToRgb(e.target.value);
+                        setColorR(rgb.r);
+                        setColorG(rgb.g);
+                        setColorB(rgb.b);
+                      }}
+                      className="w-14 h-11 rounded-xl cursor-pointer bg-transparent border-0 p-0"
+                    />
+                    <div className="flex-1">
+                      <input
+                        type="text"
+                        value={currentHex}
+                        onChange={(e) => {
+                          const rgb = hexToRgb(e.target.value);
+                          setColorR(rgb.r);
+                          setColorG(rgb.g);
+                          setColorB(rgb.b);
+                        }}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#091224] border border-slate-200 dark:border-slate-800 font-mono text-xs text-slate-900 dark:text-white"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Amostras Rápidas Gráficas
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {PANTONE_REFERENCE_LIBRARY.slice(0, 8).map((p) => (
+                      <button
+                        key={p.code}
+                        type="button"
+                        onClick={() => {
+                          setColorR(p.rgb.r);
+                          setColorG(p.rgb.g);
+                          setColorB(p.rgb.b);
+                        }}
+                        style={{ backgroundColor: p.hex }}
+                        title={p.name}
+                        className="w-7 h-7 rounded-lg border border-white/30 shadow-sm cursor-pointer hover:scale-110 transition-transform"
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                  Valores RGB (Dispositivo / Monitor)
+                </span>
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <div className="flex justify-between text-[11px] mb-1">
+                      <span className="text-red-500 font-medium">Vermelho (R)</span>
+                      <span className="font-mono">{colorR}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={255}
+                      value={colorR}
+                      onChange={(e) => setColorR(Number(e.target.value))}
+                      className="w-full accent-red-500"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-[11px] mb-1">
+                      <span className="text-green-500 font-medium">Verde (G)</span>
+                      <span className="font-mono">{colorG}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={255}
+                      value={colorG}
+                      onChange={(e) => setColorG(Number(e.target.value))}
+                      className="w-full accent-green-500"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-[11px] mb-1">
+                      <span className="text-blue-500 font-medium">Azul (B)</span>
+                      <span className="font-mono">{colorB}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={255}
+                      value={colorB}
+                      onChange={(e) => setColorB(Number(e.target.value))}
+                      className="w-full accent-blue-500"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    Conversão CMYK (Offset & Digital)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => copyText('cmyk', `C:${currentCmyk.c} M:${currentCmyk.m} Y:${currentCmyk.y} K:${currentCmyk.k}`)}
+                    className="text-[11px] text-blue-600 dark:text-blue-400 font-medium hover:underline inline-flex items-center gap-1"
+                  >
+                    <Copy className="w-3 h-3" />
+                    {copiedId === 'cmyk' ? 'Copiado!' : 'Copiar CMYK'}
+                  </button>
+                </div>
+                <div className="grid grid-cols-4 gap-2 text-center">
+                  <div className="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/20">
+                    <span className="block text-[10px] uppercase font-bold text-cyan-600 dark:text-cyan-400">Ciano</span>
+                    <span className="text-sm font-mono font-bold text-slate-900 dark:text-white">{currentCmyk.c}%</span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-pink-500/10 border border-pink-500/20">
+                    <span className="block text-[10px] uppercase font-bold text-pink-600 dark:text-pink-400">Magenta</span>
+                    <span className="text-sm font-mono font-bold text-slate-900 dark:text-white">{currentCmyk.m}%</span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                    <span className="block text-[10px] uppercase font-bold text-amber-600 dark:text-amber-400">Amarelo</span>
+                    <span className="text-sm font-mono font-bold text-slate-900 dark:text-white">{currentCmyk.y}%</span>
+                  </div>
+                  <div className="p-2 rounded-xl bg-slate-500/10 border border-slate-500/20">
+                    <span className="block text-[10px] uppercase font-bold text-slate-600 dark:text-slate-400">Preto (K)</span>
+                    <span className="text-sm font-mono font-bold text-slate-900 dark:text-white">{currentCmyk.k}%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-blue-500/5 border border-blue-500/20 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div
+                    style={{ backgroundColor: nearestPantone.hex }}
+                    className="w-9 h-9 rounded-lg border border-white/40 shadow-sm"
+                  />
+                  <div>
+                    <span className="block text-[10px] uppercase font-semibold text-blue-600 dark:text-blue-400">
+                      Pantone Coated Mais Próximo ({nearestPantone.deltaE}% similaridade)
+                    </span>
+                    <span className="text-xs font-bold text-slate-900 dark:text-white">
+                      {nearestPantone.name}
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => copyText('pantone', nearestPantone.name)}
+                  className="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-500"
+                >
+                  {copiedId === 'pantone' ? 'Copiado!' : 'Copiar'}
+                </button>
+              </div>
+
+              <div className={`p-4 rounded-xl border ${printAnalysis.isGamutSafe ? 'bg-emerald-500/5 border-emerald-500/20 text-emerald-800 dark:text-emerald-300' : 'bg-amber-500/10 border-amber-500/30 text-amber-800 dark:text-amber-300'} space-y-2`}>
+                <div className="flex items-center gap-2 font-bold text-xs">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>Alerta de Compatibilidade Offset & Digital (TAC: {printAnalysis.tac}%)</span>
+                </div>
+                <p className="text-xs leading-relaxed">
+                  {printAnalysis.recommendation}
+                </p>
+                {printAnalysis.warnings.map((w, i) => (
+                  <p key={i} className="text-[11px] opacity-90 font-medium">
+                    • {w}
+                  </p>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 space-y-5">
+            <div className={`space-y-4 ${cardCls}`}>
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Amostrador de Cores por Imagem ou PDF
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Envie uma imagem ou PDF e clique em qualquer área para amostrar a cor exata.
+                </p>
+              </div>
+
+              <label className="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 dark:hover:border-blue-500 rounded-2xl p-5 flex flex-col items-center justify-center text-center cursor-pointer bg-slate-50/50 dark:bg-[#091224]/50 transition-colors">
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  onChange={handleFileUploadForSampling}
+                  className="hidden"
+                />
+                <FileText className="w-8 h-8 text-blue-500 mb-2" />
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 mb-1">
+                  {sampledImageName ? sampledImageName : 'Clique para enviar Imagem ou PDF'}
+                </span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Suporta PNG, JPG, WebP e PDF (extração da 1ª página)
+                </span>
+              </label>
+
+              {isAnalyzingImage && (
+                <div className="text-center py-6">
+                  <span className="inline-block w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mb-2" />
+                  <p className="text-xs text-slate-500">Analisando arquivo e gerando paleta...</p>
+                </div>
+              )}
+
+              {sampledImageSrc && !isAnalyzingImage && (
+                <div className="space-y-3">
+                  <div className="text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                    <span>Clique na imagem para amostrar a cor:</span>
+                    <span className="text-[10px] text-slate-400">Conta-gotas ativo</span>
+                  </div>
+
+                  <div className="max-h-[300px] overflow-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-900 flex items-center justify-center p-2">
+                    <img
+                      src={sampledImageSrc}
+                      alt="Sampled Preview"
+                      onClick={(e) => {
+                        const img = e.currentTarget;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.naturalWidth || img.width;
+                        canvas.height = img.naturalHeight || img.height;
+                        const ctx = canvas.getContext('2d');
+                        if (ctx) {
+                          ctx.drawImage(img, 0, 0);
+                          const rect = img.getBoundingClientRect();
+                          const scaleX = canvas.width / rect.width;
+                          const scaleY = canvas.height / rect.height;
+                          const clickX = (e.clientX - rect.left) * scaleX;
+                          const clickY = (e.clientY - rect.top) * scaleY;
+                          const pixel = ctx.getImageData(Math.floor(clickX), Math.floor(clickY), 1, 1).data;
+                          setColorR(pixel[0]);
+                          setColorG(pixel[1]);
+                          setColorB(pixel[2]);
+                        }
+                      }}
+                      className="max-w-full h-auto cursor-crosshair rounded-lg shadow-md"
+                    />
+                  </div>
+
+                  {extractedPalette.length > 0 && (
+                    <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                        Paleta Extraída do Arquivo
+                      </span>
+                      <div className="grid grid-cols-4 gap-2">
+                        {extractedPalette.map((col, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => {
+                              setColorR(col.r);
+                              setColorG(col.g);
+                              setColorB(col.b);
+                            }}
+                            className="group p-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-500 text-left bg-slate-50 dark:bg-[#091224] cursor-pointer"
+                          >
+                            <div
+                              style={{ backgroundColor: col.hex }}
+                              className="w-full h-7 rounded-lg mb-1 border border-black/10 shadow-inner"
+                            />
+                            <span className="block text-[10px] font-mono font-bold text-slate-800 dark:text-slate-100 truncate">
+                              {col.hex}
+                            </span>
+                            <span className="block text-[9px] text-slate-500 dark:text-slate-400 truncate">
+                              {col.name}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
