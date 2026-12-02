@@ -57,7 +57,7 @@ interface ItemCard {
 
 interface CategoryGroup {
   id: string;
-  categoryKey: PdfCategory | 'preimpressao' | 'ia' | 'todos';
+  categoryKey: PdfCategory | 'preimpressao' | 'todos';
   title: string;
   subtitle: string;
   badge: string;

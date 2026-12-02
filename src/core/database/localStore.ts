@@ -153,16 +153,14 @@ export async function persistFavorites(favorites: string[]): Promise<void> {
   await idbSet('favorites', favorites);
 }
 
-export async function persistHistory(history: HubHistoryEntry[]): Promise<void> {
+export async function persistHistory(history: HubHistoryEntry[], totalFilesProcessed: number): Promise<void> {
   const trimmed = history.slice(0, 120);
   writeLsJson(LS_HISTORY, trimmed);
-  await idbSet('history', trimmed);
-}
-
-export async function persistProcessedCount(totalFilesProcessed: number): Promise<void> {
-  const safeCount = Math.max(0, Math.floor(totalFilesProcessed));
-  writeLsJson(LS_PROCESSED_COUNT, safeCount);
-  await idbSet('totalFilesProcessed', safeCount);
+  writeLsJson(LS_PROCESSED_COUNT, totalFilesProcessed);
+  await Promise.all([
+    idbSet('history', trimmed),
+    idbSet('totalFilesProcessed', totalFilesProcessed),
+  ]);
 }
 
 export async function persistSettings(settings: HubSettings): Promise<void> {
