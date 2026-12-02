@@ -101,6 +101,7 @@ export interface HubToolDefinition {
   iconName: string;
   availability: ToolAvailability;
   availabilityReason?: string;
+  requiresApi?: boolean;
   keywords: string[];
   offlineCapable: boolean;
   phaseLabel: string;
