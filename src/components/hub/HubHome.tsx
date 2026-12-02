@@ -306,7 +306,7 @@ export const HubHome: React.FC = () => {
                   Módulos do Estúdio
                 </h2>
                 <p className="text-xs text-[#5B6D85] dark:text-[#9FB4CF] mt-0.5 tabular-nums">
-                  {totalAvailable} ferramentas operacionais · 6 áreas
+                  {totalAvailable} ferramentas operacionais · {HUB_CATEGORIES.length} áreas
                 </p>
               </div>
 
