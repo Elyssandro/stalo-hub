@@ -17,6 +17,7 @@ import {
   PersistedHubState,
   persistFavorites,
   persistHistory,
+  persistProcessedCount,
   persistSettings,
 } from '../core/database/localStore';
 import { getToolById, HUB_TOOLS, resolveEffectiveAvailability } from '../core/catalog/toolCatalog';
@@ -31,6 +32,7 @@ interface HubContextValue {
   history: HubHistoryEntry[];
   settings: HubSettings;
   totalFilesProcessed: number;
+  restoreBackup: (backup: unknown) => Promise<void>;
   isOnline: boolean;
   aiApiReady: boolean;
   notifications: HubNotification[];
@@ -129,6 +131,9 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (hydrated.history && hydrated.history.length > 0 && initialSync.history.length === 0) {
         setHistory(hydrated.history);
       }
+      if (hydrated.settings) {
+        setSettings(hydrated.settings);
+      }
       if (typeof hydrated.totalFilesProcessed === 'number' && initialSync.totalFilesProcessed === 0) {
         setTotalFilesProcessed(hydrated.totalFilesProcessed);
       }
@@ -138,6 +143,11 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       active = false;
     };
   }, [initialSync, refreshStorageStats]);
+
+  // Keep the processed-file counter persistent even when activity history is disabled.
+  useEffect(() => {
+    void persistProcessedCount(totalFilesProcessed);
+  }, [totalFilesProcessed]);
 
   // Sync theme on documentElement and AuthContext
   useEffect(() => {
@@ -215,6 +225,10 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ) => {
       const tool = getToolById(toolId);
       if (!tool) return;
+
+      if (filesCount > 0) {
+        setTotalFilesProcessed((previous) => previous + Math.max(0, Math.floor(filesCount)));
+      }
       if (!settings.saveHistory) return;
 
       const entry: HubHistoryEntry = {
@@ -230,11 +244,7 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       setHistory((prev) => {
         const next = [entry, ...prev].slice(0, 120);
-        setTotalFilesProcessed((prevCount) => {
-          const nextCount = prevCount + Math.max(0, filesCount);
-          persistHistory(next, nextCount);
-          return nextCount;
-        });
+        persistHistory(next);
         return next;
       });
       refreshStorageStats();
@@ -344,6 +354,60 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await refreshStorageStats();
   }, [refreshStorageStats, clearSessionArtifacts]);
 
+  const restoreBackup = useCallback(async (rawBackup: unknown) => {
+    if (!rawBackup || typeof rawBackup !== 'object') {
+      throw new Error('Arquivo de backup inválido.');
+    }
+    const backup = rawBackup as {
+      format?: string;
+      version?: number;
+      data?: {
+        favorites?: unknown;
+        history?: unknown;
+        settings?: unknown;
+        totalFilesProcessed?: unknown;
+      };
+    };
+    if (backup.format !== 'stalo-hub-backup' || backup.version !== 1 || !backup.data) {
+      throw new Error('Este arquivo não é um backup compatível do STALO HUB.');
+    }
+    const data = backup.data;
+    if (!Array.isArray(data.favorites) || !Array.isArray(data.history) ||
+        !data.settings || typeof data.settings !== 'object' ||
+        typeof data.totalFilesProcessed !== 'number' || !Number.isFinite(data.totalFilesProcessed)) {
+      throw new Error('O backup está incompleto ou contém dados inválidos.');
+    }
+    const nextFavorites = data.favorites.filter((item): item is string => typeof item === 'string');
+    const nextHistory = data.history.filter((item): item is HubHistoryEntry => {
+      if (!item || typeof item !== 'object') return false;
+      const entry = item as HubHistoryEntry;
+      return typeof entry.id === 'string' && typeof entry.toolId === 'string' &&
+        typeof entry.toolName === 'string' && typeof entry.timestamp === 'string' &&
+        typeof entry.filesCount === 'number' &&
+        ['sucesso', 'aberto', 'erro'].includes(entry.status);
+    }).slice(0, 120);
+    const nextSettings = { ...DEFAULT_HUB_SETTINGS, ...(data.settings as Partial<HubSettings>) };
+    if (!['dark', 'light'].includes(nextSettings.theme) ||
+        typeof nextSettings.saveHistory !== 'boolean' ||
+        typeof nextSettings.sidebarCollapsed !== 'boolean' ||
+        typeof nextSettings.compactCards !== 'boolean') {
+      throw new Error('As configurações presentes no backup são inválidas.');
+    }
+    const nextCount = Math.max(0, Math.floor(data.totalFilesProcessed));
+
+    setFavorites(nextFavorites);
+    setHistory(nextHistory);
+    setSettings(nextSettings);
+    setTotalFilesProcessed(nextCount);
+    await Promise.all([
+      persistFavorites(nextFavorites),
+      persistHistory(nextHistory),
+      persistSettings(nextSettings),
+      persistProcessedCount(nextCount),
+    ]);
+    await refreshStorageStats();
+  }, [refreshStorageStats]);
+
   const updateSettings = useCallback((patch: Partial<HubSettings>) => {
     setSettings((prev) => {
       const next = { ...prev, ...patch };
@@ -386,6 +450,7 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         history,
         settings,
         totalFilesProcessed,
+        restoreBackup,
         isOnline,
         aiApiReady,
         notifications,
