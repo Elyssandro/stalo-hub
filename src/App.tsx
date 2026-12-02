@@ -10,7 +10,6 @@ import { HubFavoritesView } from './components/hub/HubFavoritesView';
 import { HubHistoryView } from './components/hub/HubHistoryView';
 import { HubSettingsView } from './components/hub/HubSettingsView';
 import { HubAboutView } from './components/hub/HubAboutView';
-import { HubModulesView } from './components/hub/HubModulesView';
 import { OfflineBanner, PWAUpdateToast } from './components/PWAStatusBanners';
 import { HubCategoryId } from './types/hub';
 
@@ -43,10 +42,6 @@ function HubShell() {
 
     if (CATEGORY_SECTIONS.includes(activeSection as HubCategoryId)) {
       return <HubCatalogView lockedCategory={activeSection as HubCategoryId} />;
-    }
-
-    if (['workspace', 'flow', 'proof', 'assets'].includes(activeSection)) {
-      return <HubModulesView section={activeSection as 'workspace' | 'flow' | 'proof' | 'assets'} />;
     }
 
     if (activeSection === 'favoritos') {
