@@ -88,9 +88,8 @@ export const UploadArea: React.FC<UploadAreaProps> = ({
       <input
         ref={folderInputRef}
         type="file"
-        // @ts-ignore
-        webkitdirectory="true"
-        directory="true"
+        // @ts-ignore: Chromium exposes webkitdirectory outside React input typings.
+        webkitdirectory=""
         onChange={(e) => handleFiles(e.target.files)}
         className="hidden"
       />
