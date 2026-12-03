@@ -34,8 +34,7 @@ export type ImageDesignToolMode =
   | 'palette'
   | 'gradient'
   | 'extract_colors'
-  | 'presets'
-  | 'vector_studio';
+  | 'presets';
 
 export type FilesToolMode =
   | 'zip'

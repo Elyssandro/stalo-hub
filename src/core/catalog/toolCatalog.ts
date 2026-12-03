@@ -949,18 +949,7 @@ export const HUB_TOOLS: HubToolDefinition[] = [
     phaseLabel: 'Disponível',
     target: { kind: 'image_design_tool', mode: 'presets' },
   },
-  {
-    id: 'img_vector_studio',
-    name: 'Studio de Vetorização (Unlimited-SVG)',
-    category: 'imagens_design',
-    description: 'Gere gráficos vetoriais de alta precisão por prompt, trace imagens rasterizadas e otimize código SVG localmente.',
-    iconName: 'Sparkles',
-    availability: 'indisponivel',
-    keywords: ['vector', 'svg', 'trace', 'generator', 'unlimited-svg', 'vetorização'],
-    offlineCapable: true,
-    phaseLabel: 'Em breve',
-    target: { kind: 'image_design_tool', mode: 'vector_studio' },
-  },
+
 
   // =========================================================
   // D. ARQUIVOS

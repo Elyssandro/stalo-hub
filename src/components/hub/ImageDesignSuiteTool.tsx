@@ -34,7 +34,6 @@ import {
 import { createZipFromEntries } from '../../lib/pdfOfficeConverters';
 import { ImageDesignToolMode } from '../../types/hub';
 import { useHub } from '../../context/HubContext';
-import { VectorStudioTool } from './VectorStudioTool';
 
 interface ImageDesignSuiteToolProps {
   mode: ImageDesignToolMode;
@@ -675,10 +674,6 @@ export const ImageDesignSuiteTool: React.FC<ImageDesignSuiteToolProps> = ({
   // =========================================================
   // RENDER BY MODE
   // =========================================================
-
-  if (mode === 'vector_studio') {
-    return <VectorStudioTool toolId={toolId} />;
-  }
 
   if (mode === 'palette') {
     return (
