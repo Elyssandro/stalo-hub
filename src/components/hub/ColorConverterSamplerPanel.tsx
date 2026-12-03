@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Download,
   FileImage,
   Pipette,
   Search,
@@ -373,6 +374,59 @@ export const ColorConverterSamplerPanel: React.FC<ColorConverterSamplerPanelProp
     };
     setSavedSwatches((prev) => [swatch, ...prev]);
     onRecordActivity?.(`Amostra salva: ${currentHex} / ${nearestPantone.code}`);
+  };
+
+  const handleDownloadPaletteSvg = () => {
+    if (savedSwatches.length === 0) return;
+    const itemWidth = 140;
+    const itemHeight = 180;
+    const cols = Math.min(4, savedSwatches.length);
+    const rows = Math.ceil(savedSwatches.length / cols);
+    const totalW = cols * itemWidth + 60;
+    const totalH = rows * itemHeight + 140;
+
+    let svgContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalW} ${totalH}" width="${totalW}" height="${totalH}">
+  <style>
+    .title { font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 20px; font-weight: 800; fill: #0F172A; }
+    .subtitle { font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 12px; fill: #64748B; }
+    .card-bg { fill: #FFFFFF; stroke: #E2E8F0; stroke-width: 1.5; rx: 12px; }
+    .label-hex { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; fill: #0F172A; }
+    .label-meta { font-family: 'JetBrains Mono', monospace; font-size: 10px; fill: #475569; }
+    .label-pantone { font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 11px; font-weight: 600; fill: #2563EB; }
+  </style>
+  <rect width="100%" height="100%" fill="#F8FAFC" rx="16"/>
+  <text x="30" y="45" class="title">STALO HUB — Paleta de Cores Gráficas</text>
+  <text x="30" y="65" class="subtitle">Ficha técnica gerada 100% local (RGB / CMYK / Pantone Coated)</text>
+`;
+
+    savedSwatches.forEach((s, idx) => {
+      const col = idx % cols;
+      const row = Math.floor(idx / cols);
+      const x = 30 + col * itemWidth;
+      const y = 95 + row * itemHeight;
+
+      svgContent += `  <g transform="translate(${x}, ${y})">
+    <rect width="${itemWidth - 12}" height="${itemHeight - 12}" class="card-bg" />
+    <rect x="12" y="12" width="${itemWidth - 36}" height="64" fill="${s.hex}" rx="8" stroke="rgba(0,0,0,0.08)" stroke-width="1"/>
+    <text x="14" y="96" class="label-hex">${s.hex}</text>
+    <text x="14" y="112" class="label-pantone">${s.pantoneCode}</text>
+    <text x="14" y="130" class="label-meta">RGB: ${s.r}, ${s.g}, ${s.b}</text>
+    <text x="14" y="145" class="label-meta">C${s.cmyk.c} M${s.cmyk.m} Y${s.cmyk.y} K${s.cmyk.k}</text>
+  </g>\n`;
+    });
+
+    svgContent += `</svg>`;
+
+    const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stalo_paleta_cores_${Date.now()}.svg`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    onRecordActivity?.(`Paleta exportada em SVG (${savedSwatches.length} cores)`);
   };
 
   const filteredPantoneCatalog = useMemo(() => {
@@ -1006,31 +1060,42 @@ export const ColorConverterSamplerPanel: React.FC<ColorConverterSamplerPanelProp
                 </p>
               </div>
               {savedSwatches.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const spec = savedSwatches
-                      .map(
-                        (s, i) =>
-                          `${i + 1}. HEX ${s.hex} | RGB(${s.r},${s.g},${s.b}) | CMYK(${s.cmyk.c}%,${s.cmyk.m}%,${s.cmyk.y}%,${s.cmyk.k}%) | Pantone ${s.pantoneCode}`
-                      )
-                      .join('\n');
-                    copyText('ficha', spec);
-                  }}
-                  className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#091224] border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-xs font-semibold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {copiedId === 'ficha' ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>Copiado</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copiar ficha</span>
-                    </>
-                  )}
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleDownloadPaletteSvg}
+                    className="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                    title="Baixar paleta em arquivo vetorial SVG"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Baixar SVG</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const spec = savedSwatches
+                        .map(
+                          (s, i) =>
+                            `${i + 1}. HEX ${s.hex} | RGB(${s.r},${s.g},${s.b}) | CMYK(${s.cmyk.c}%,${s.cmyk.m}%,${s.cmyk.y}%,${s.cmyk.k}%) | Pantone ${s.pantoneCode}`
+                        )
+                        .join('\n');
+                      copyText('ficha', spec);
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#091224] border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-xs font-semibold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  >
+                    {copiedId === 'ficha' ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        <span>Copiado</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copiar ficha</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               )}
             </div>
 

@@ -601,6 +601,60 @@ export const ImageDesignSuiteTool: React.FC<ImageDesignSuiteToolProps> = ({
     recordToolActivity(toolId, 1, 'sucesso', `Paleta exportada (${swatches.length} cores)`);
   };
 
+  const exportPaletteSvg = (swatches: ColorSwatch[], title: string) => {
+    const itemWidth = 140;
+    const itemHeight = 220;
+    const totalW = swatches.length * itemWidth + 60;
+    const totalH = 340;
+
+    let svgContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalW} ${totalH}" width="${totalW}" height="${totalH}">
+  <style>
+    .title { font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 22px; font-weight: 800; fill: #0F172A; }
+    .subtitle { font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 13px; fill: #64748B; }
+    .card-bg { fill: #FFFFFF; stroke: #E2E8F0; stroke-width: 1.5; rx: 14px; }
+    .label-hex { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 700; fill: #2563EB; }
+    .label-meta { font-family: 'JetBrains Mono', monospace; font-size: 11px; fill: #475569; }
+    .label-name { font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 12px; font-weight: 600; fill: #0F172A; }
+  </style>
+  <rect width="100%" height="100%" fill="#F8FAFC" rx="16"/>
+  <text x="30" y="45" class="title">${title}</text>
+  <text x="30" y="68" class="subtitle">Harmonia cromática gerada no STALO HUB (RGB / CMYK / HEX)</text>
+`;
+
+    swatches.forEach((s, idx) => {
+      const x = 30 + idx * itemWidth;
+      const y = 95;
+
+      svgContent += `  <g transform="translate(${x}, ${y})">
+    <rect width="${itemWidth - 12}" height="${itemHeight - 12}" class="card-bg" />
+    <rect x="12" y="12" width="${itemWidth - 36}" height="100" fill="${s.hex}" rx="10" stroke="rgba(0,0,0,0.08)" stroke-width="1"/>
+    <text x="16" y="132" class="label-name">${s.label}</text>
+    <text x="16" y="154" class="label-hex">${s.hex}</text>
+    <text x="16" y="174" class="label-meta">RGB: ${s.rgb.r}, ${s.rgb.g}, ${s.rgb.b}</text>
+    <text x="16" y="192" class="label-meta">CMYK: ${s.cmyk.c}/${s.cmyk.m}/${s.cmyk.y}/${s.cmyk.k}</text>
+  </g>\n`;
+    });
+
+    svgContent += `</svg>`;
+
+    const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
+    const outName = `paleta_${Date.now()}.svg`;
+    registerSessionArtifact({
+      fileName: outName,
+      mimeType: 'image/svg+xml',
+      sizeBytes: blob.size,
+      toolId,
+      blob,
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = outName;
+    a.click();
+    URL.revokeObjectURL(url);
+    recordToolActivity(toolId, 1, 'sucesso', `Paleta exportada em SVG (${swatches.length} cores)`);
+  };
+
   const paletteSwatches = useMemo(
     () => generateColorHarmony(baseHex, harmonyType),
     [baseHex, harmonyType]
@@ -675,14 +729,24 @@ export const ImageDesignSuiteTool: React.FC<ImageDesignSuiteToolProps> = ({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => exportPalettePng(paletteSwatches, `STALO Paleta · ${harmonyType}`)}
-              className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Download className="w-4 h-4" />
-              <span>Exportar cartela PNG</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => exportPalettePng(paletteSwatches, `STALO Paleta · ${harmonyType}`)}
+                className="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Exportar PNG</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => exportPaletteSvg(paletteSwatches, `STALO Paleta · ${harmonyType}`)}
+                className="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Exportar SVG</span>
+              </button>
+            </div>
           </div>
 
           <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-5 gap-3">
