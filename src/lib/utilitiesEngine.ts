@@ -512,6 +512,7 @@ export const PAPER_SIZES_REFERENCE: PaperSizeSpec[] = [
 ];
 
 // =========================================================
+// =========================================================
 // 8. COLOR CONVERTER, SAMPLER & PANTONE MATCHER ENGINE
 // =========================================================
 
@@ -523,56 +524,172 @@ export interface PantoneSwatch {
   cmyk: { c: number; m: number; y: number; k: number };
 }
 
+export interface PantoneMatchResult extends PantoneSwatch {
+  deltaE: number;
+  similarity: number;
+}
+
 export const PANTONE_REFERENCE_LIBRARY: PantoneSwatch[] = [
-  { name: 'Pantone Process Cyan C', code: 'Cyan C', hex: '#0085CA', rgb: { r: 0, g: 133, b: 202 }, cmyk: { c: 100, m: 0, y: 0, k: 0 } },
-  { name: 'Pantone Process Magenta C', code: 'Magenta C', hex: '#EC008C', rgb: { r: 236, g: 0, b: 140 }, cmyk: { c: 0, m: 100, y: 0, k: 0 } },
-  { name: 'Pantone Process Yellow C', code: 'Yellow C', hex: '#FFED00', rgb: { r: 255, g: 237, b: 0 }, cmyk: { c: 0, m: 0, y: 100, k: 0 } },
+  // Process & Basics
+  { name: 'Pantone Process Cyan C', code: 'Process Cyan C', hex: '#0085CA', rgb: { r: 0, g: 133, b: 202 }, cmyk: { c: 100, m: 0, y: 0, k: 0 } },
+  { name: 'Pantone Process Magenta C', code: 'Process Magenta C', hex: '#D6006E', rgb: { r: 214, g: 0, b: 110 }, cmyk: { c: 0, m: 100, y: 0, k: 0 } },
+  { name: 'Pantone Process Yellow C', code: 'Process Yellow C', hex: '#F7E000', rgb: { r: 247, g: 224, b: 0 }, cmyk: { c: 0, m: 0, y: 100, k: 0 } },
+  { name: 'Pantone Process Black C', code: 'Process Black C', hex: '#27251F', rgb: { r: 39, g: 37, b: 31 }, cmyk: { c: 0, m: 0, y: 0, k: 100 } },
   { name: 'Pantone Black 6 C', code: 'Black 6 C', hex: '#101820', rgb: { r: 16, g: 24, b: 32 }, cmyk: { c: 100, m: 79, y: 54, k: 93 } },
-  { name: 'Pantone Reflex Blue C', code: 'Reflex Blue C', hex: '#001489', rgb: { r: 0, g: 20, b: 137 }, cmyk: { c: 100, m: 89, y: 0, k: 5 } },
+  { name: 'Pantone Black C', code: 'Black C', hex: '#2D2926', rgb: { r: 45, g: 41, b: 38 }, cmyk: { c: 63, m: 62, y: 59, k: 94 } },
+
+  // Yellows & Golds
+  { name: 'Pantone Yellow C', code: 'Yellow C', hex: '#FEDD00', rgb: { r: 254, g: 221, b: 0 }, cmyk: { c: 0, m: 1, y: 100, k: 0 } },
+  { name: 'Pantone Yellow 012 C', code: 'Yellow 012 C', hex: '#FFD700', rgb: { r: 255, g: 215, b: 0 }, cmyk: { c: 0, m: 10, y: 100, k: 0 } },
+  { name: 'Pantone 102 C', code: '102 C', hex: '#FCE300', rgb: { r: 252, g: 227, b: 0 }, cmyk: { c: 0, m: 2, y: 99, k: 0 } },
+  { name: 'Pantone 109 C', code: '109 C', hex: '#FFD100', rgb: { r: 255, g: 209, b: 0 }, cmyk: { c: 0, m: 14, y: 100, k: 0 } },
+  { name: 'Pantone 116 C', code: '116 C', hex: '#FFCD00', rgb: { r: 255, g: 205, b: 0 }, cmyk: { c: 0, m: 16, y: 100, k: 0 } },
+  { name: 'Pantone 123 C', code: '123 C', hex: '#FFC72C', rgb: { r: 255, g: 199, b: 44 }, cmyk: { c: 0, m: 22, y: 91, k: 0 } },
+  { name: 'Pantone 130 C', code: '130 C', hex: '#F2A900', rgb: { r: 242, g: 169, b: 0 }, cmyk: { c: 0, m: 32, y: 100, k: 0 } },
+  { name: 'Pantone 137 C', code: '137 C', hex: '#FFA300', rgb: { r: 255, g: 163, b: 0 }, cmyk: { c: 0, m: 38, y: 100, k: 0 } },
+  { name: 'Pantone 7406 C', code: '7406 C', hex: '#F1C400', rgb: { r: 241, g: 196, b: 0 }, cmyk: { c: 0, m: 18, y: 100, k: 0 } },
+  { name: 'Pantone Gold 871 C', code: '871 C', hex: '#84754E', rgb: { r: 132, g: 117, b: 78 }, cmyk: { c: 38, m: 40, y: 74, k: 22 } },
+
+  // Oranges
   { name: 'Pantone Orange 021 C', code: 'Orange 021 C', hex: '#FE5000', rgb: { r: 254, g: 80, b: 0 }, cmyk: { c: 0, m: 65, y: 100, k: 0 } },
-  { name: 'Pantone Red 032 C', code: 'Red 032 C', hex: '#EF3340', rgb: { r: 239, g: 51, b: 64 }, cmyk: { c: 0, m: 90, y: 86, k: 0 } },
-  { name: 'Pantone Green C', code: 'Green C', hex: '#00AB66', rgb: { r: 0, g: 171, b: 102 }, cmyk: { c: 84, m: 0, y: 78, k: 0 } },
-  { name: 'Pantone Purple C', code: 'Purple C', hex: '#BB2582', rgb: { r: 187, g: 37, b: 130 }, cmyk: { c: 20, m: 95, y: 0, k: 0 } },
-  { name: 'Pantone Warm Red C', code: 'Warm Red C', hex: '#F9423A', rgb: { r: 249, g: 66, b: 58 }, cmyk: { c: 0, m: 85, y: 80, k: 0 } },
-  { name: 'Pantone Yellow 012 C', code: 'Yellow 012 C', hex: '#FFD700', rgb: { r: 255, g: 215, b: 0 }, cmyk: { c: 0, m: 12, y: 100, k: 0 } },
-  { name: 'Pantone Cool Gray 7 C', code: 'Cool Gray 7 C', hex: '#97999B', rgb: { r: 151, g: 153, b: 155 }, cmyk: { c: 0, m: 0, y: 0, k: 45 } },
-  { name: 'Pantone Gold 871 C', code: '871 C (Gold)', hex: '#827854', rgb: { r: 130, g: 120, b: 84 }, cmyk: { c: 35, m: 35, y: 65, k: 30 } },
-  { name: 'Pantone Silver 877 C', code: '877 C (Silver)', hex: '#8A8D8F', rgb: { r: 138, g: 141, b: 143 }, cmyk: { c: 20, m: 15, y: 15, k: 45 } },
-  { name: 'Pantone Rhodamine Red C', code: 'Rhodamine Red C', hex: '#E10098', rgb: { r: 225, g: 0, b: 152 }, cmyk: { c: 0, m: 100, y: 10, k: 0 } },
-  { name: 'Pantone Rubine Red C', code: 'Rubine Red C', hex: '#CE0058', rgb: { r: 206, g: 0, b: 88 }, cmyk: { c: 0, m: 100, y: 40, k: 0 } },
-  { name: 'Pantone Violet C', code: 'Violet C', hex: '#40009D', rgb: { r: 64, g: 0, b: 157 }, cmyk: { c: 90, m: 100, y: 0, k: 0 } },
-  { name: 'Pantone Rhodamine Blue C', code: 'Rhodamine Blue C', hex: '#0033A0', rgb: { r: 0, g: 51, b: 160 }, cmyk: { c: 100, m: 75, y: 0, k: 0 } },
+  { name: 'Pantone 151 C', code: '151 C', hex: '#FF8200', rgb: { r: 255, g: 130, b: 0 }, cmyk: { c: 0, m: 53, y: 100, k: 0 } },
+  { name: 'Pantone 158 C', code: '158 C', hex: '#E87722', rgb: { r: 232, g: 119, b: 34 }, cmyk: { c: 0, m: 62, y: 95, k: 0 } },
+  { name: 'Pantone 165 C', code: '165 C', hex: '#FF671F', rgb: { r: 255, g: 103, b: 31 }, cmyk: { c: 0, m: 68, y: 97, k: 0 } },
+  { name: 'Pantone 1665 C', code: '1665 C', hex: '#DC4405', rgb: { r: 220, g: 68, b: 5 }, cmyk: { c: 0, m: 78, y: 100, k: 0 } },
+  { name: 'Pantone 172 C', code: '172 C', hex: '#FA4616', rgb: { r: 250, g: 70, b: 22 }, cmyk: { c: 0, m: 79, y: 98, k: 0 } },
+
+  // Reds & Corals
+  { name: 'Pantone Warm Red C', code: 'Warm Red C', hex: '#F9423A', rgb: { r: 249, g: 66, b: 58 }, cmyk: { c: 0, m: 83, y: 80, k: 0 } },
+  { name: 'Pantone Red 032 C', code: 'Red 032 C', hex: '#EF3340', rgb: { r: 239, g: 51, b: 64 }, cmyk: { c: 0, m: 89, y: 74, k: 0 } },
+  { name: 'Pantone 185 C', code: '185 C', hex: '#E4002B', rgb: { r: 228, g: 0, b: 43 }, cmyk: { c: 0, m: 100, y: 81, k: 0 } },
+  { name: 'Pantone 186 C', code: '186 C', hex: '#C8102E', rgb: { r: 200, g: 16, b: 46 }, cmyk: { c: 2, m: 100, y: 85, k: 6 } },
+  { name: 'Pantone 199 C', code: '199 C', hex: '#D50032', rgb: { r: 213, g: 0, b: 50 }, cmyk: { c: 0, m: 100, y: 72, k: 0 } },
+  { name: 'Pantone 200 C', code: '200 C', hex: '#BA0C2F', rgb: { r: 186, g: 12, b: 47 }, cmyk: { c: 16, m: 100, y: 86, k: 7 } },
+  { name: 'Pantone 202 C', code: '202 C', hex: '#862633', rgb: { r: 134, g: 38, b: 51 }, cmyk: { c: 24, m: 94, y: 65, k: 34 } },
+  { name: 'Pantone 485 C', code: '485 C', hex: '#DA291C', rgb: { r: 218, g: 41, b: 28 }, cmyk: { c: 0, m: 95, y: 100, k: 0 } },
+  { name: 'Pantone 1788 C', code: '1788 C', hex: '#EE2737', rgb: { r: 238, g: 39, b: 55 }, cmyk: { c: 0, m: 91, y: 78, k: 0 } },
+
+  // Pinks, Magentas & Purples
+  { name: 'Pantone Rubine Red C', code: 'Rubine Red C', hex: '#CE0058', rgb: { r: 206, g: 0, b: 88 }, cmyk: { c: 0, m: 100, y: 31, k: 4 } },
+  { name: 'Pantone Rhodamine Red C', code: 'Rhodamine Red C', hex: '#E10098', rgb: { r: 225, g: 0, b: 152 }, cmyk: { c: 5, m: 96, y: 0, k: 0 } },
+  { name: 'Pantone 213 C', code: '213 C', hex: '#E31C79', rgb: { r: 227, g: 28, b: 121 }, cmyk: { c: 0, m: 96, y: 20, k: 0 } },
+  { name: 'Pantone 219 C', code: '219 C', hex: '#DA1884', rgb: { r: 218, g: 24, b: 132 }, cmyk: { c: 6, m: 97, y: 0, k: 0 } },
+  { name: 'Pantone 226 C', code: '226 C', hex: '#D0006F', rgb: { r: 208, g: 0, b: 111 }, cmyk: { c: 3, m: 100, y: 16, k: 0 } },
+  { name: 'Pantone Purple C', code: 'Purple C', hex: '#BB29BB', rgb: { r: 187, g: 41, b: 187 }, cmyk: { c: 35, m: 87, y: 0, k: 0 } },
+  { name: 'Pantone 2587 C', code: '2587 C', hex: '#8246AF', rgb: { r: 130, g: 70, b: 175 }, cmyk: { c: 62, m: 78, y: 0, k: 0 } },
+  { name: 'Pantone 2607 C', code: '2607 C', hex: '#500778', rgb: { r: 80, g: 7, b: 120 }, cmyk: { c: 82, m: 100, y: 0, k: 12 } },
+  { name: 'Pantone 266 C', code: '266 C', hex: '#753BBD', rgb: { r: 117, g: 59, b: 189 }, cmyk: { c: 68, m: 84, y: 0, k: 0 } },
+  { name: 'Pantone Violet C', code: 'Violet C', hex: '#440099', rgb: { r: 68, g: 0, b: 153 }, cmyk: { c: 91, m: 100, y: 0, k: 0 } },
+  { name: 'Pantone 2725 C', code: '2725 C', hex: '#685BC7', rgb: { r: 104, g: 91, b: 199 }, cmyk: { c: 70, m: 70, y: 0, k: 0 } },
+
+  // Blues & Navies
+  { name: 'Pantone Reflex Blue C', code: 'Reflex Blue C', hex: '#001489', rgb: { r: 0, g: 20, b: 137 }, cmyk: { c: 100, m: 89, y: 0, k: 5 } },
+  { name: 'Pantone Blue 072 C', code: 'Blue 072 C', hex: '#10069F', rgb: { r: 16, g: 6, b: 159 }, cmyk: { c: 100, m: 94, y: 0, k: 0 } },
+  { name: 'Pantone 280 C', code: '280 C', hex: '#012169', rgb: { r: 1, g: 33, b: 105 }, cmyk: { c: 100, m: 85, y: 5, k: 22 } },
+  { name: 'Pantone 286 C', code: '286 C', hex: '#0033A0', rgb: { r: 0, g: 51, b: 160 }, cmyk: { c: 100, m: 75, y: 0, k: 0 } },
+  { name: 'Pantone 293 C', code: '293 C', hex: '#003DA5', rgb: { r: 0, g: 61, b: 165 }, cmyk: { c: 100, m: 69, y: 0, k: 4 } },
+  { name: 'Pantone 300 C', code: '300 C', hex: '#005EB8', rgb: { r: 0, g: 94, b: 184 }, cmyk: { c: 99, m: 50, y: 0, k: 0 } },
+  { name: 'Pantone 299 C', code: '299 C', hex: '#00A3E0', rgb: { r: 0, g: 163, b: 224 }, cmyk: { c: 86, m: 8, y: 0, k: 0 } },
+  { name: 'Pantone 2915 C', code: '2915 C', hex: '#62B5E5', rgb: { r: 98, g: 181, b: 229 }, cmyk: { c: 59, m: 7, y: 0, k: 0 } },
+  { name: 'Pantone 2757 C', code: '2757 C', hex: '#00205B', rgb: { r: 0, g: 32, b: 91 }, cmyk: { c: 100, m: 83, y: 12, k: 45 } },
+
+  // Teals, Cyans & Greens
+  { name: 'Pantone 3125 C', code: '3125 C', hex: '#00AEC7', rgb: { r: 0, g: 174, b: 199 }, cmyk: { c: 86, m: 0, y: 18, k: 0 } },
+  { name: 'Pantone 320 C', code: '320 C', hex: '#009CA6', rgb: { r: 0, g: 156, b: 166 }, cmyk: { c: 96, m: 0, y: 31, k: 2 } },
+  { name: 'Pantone 3272 C', code: '3272 C', hex: '#00A499', rgb: { r: 0, g: 164, b: 153 }, cmyk: { c: 94, m: 0, y: 42, k: 0 } },
+  { name: 'Pantone Green C', code: 'Green C', hex: '#00AB84', rgb: { r: 0, g: 171, b: 132 }, cmyk: { c: 93, m: 0, y: 58, k: 0 } },
+  { name: 'Pantone 347 C', code: '347 C', hex: '#009A44', rgb: { r: 0, g: 154, b: 68 }, cmyk: { c: 93, m: 0, y: 100, k: 0 } },
+  { name: 'Pantone 348 C', code: '348 C', hex: '#00843D', rgb: { r: 0, g: 132, b: 61 }, cmyk: { c: 96, m: 2, y: 100, k: 12 } },
+  { name: 'Pantone 355 C', code: '355 C', hex: '#009639', rgb: { r: 0, g: 150, b: 57 }, cmyk: { c: 91, m: 0, y: 100, k: 0 } },
+  { name: 'Pantone 361 C', code: '361 C', hex: '#43B02A', rgb: { r: 67, g: 176, b: 42 }, cmyk: { c: 77, m: 0, y: 100, k: 0 } },
+  { name: 'Pantone 368 C', code: '368 C', hex: '#78BE20', rgb: { r: 120, g: 190, b: 32 }, cmyk: { c: 65, m: 0, y: 100, k: 0 } },
+  { name: 'Pantone 375 C', code: '375 C', hex: '#97D700', rgb: { r: 151, g: 215, b: 0 }, cmyk: { c: 46, m: 0, y: 100, k: 0 } },
+  { name: 'Pantone 3435 C', code: '3435 C', hex: '#154734', rgb: { r: 21, g: 71, b: 52 }, cmyk: { c: 93, m: 24, y: 85, k: 68 } },
+
+  // Browns, Warm Earth & Neutrals
+  { name: 'Pantone 469 C', code: '469 C', hex: '#693F23', rgb: { r: 105, g: 63, b: 35 }, cmyk: { c: 34, m: 73, y: 94, k: 49 } },
+  { name: 'Pantone 476 C', code: '476 C', hex: '#4E3629', rgb: { r: 78, g: 54, b: 41 }, cmyk: { c: 49, m: 69, y: 76, k: 62 } },
+  { name: 'Pantone 7501 C', code: '7501 C', hex: '#D9C89E', rgb: { r: 217, g: 200, b: 158 }, cmyk: { c: 11, m: 14, y: 36, k: 2 } },
+  { name: 'Pantone Warm Gray 5 C', code: 'Warm Gray 5 C', hex: '#ACA39A', rgb: { r: 172, g: 163, b: 154 }, cmyk: { c: 22, m: 23, y: 27, k: 13 } },
+  { name: 'Pantone Cool Gray 3 C', code: 'Cool Gray 3 C', hex: '#C8C9C7', rgb: { r: 200, g: 201, b: 199 }, cmyk: { c: 12, m: 8, y: 9, k: 10 } },
+  { name: 'Pantone Cool Gray 7 C', code: 'Cool Gray 7 C', hex: '#97999B', rgb: { r: 151, g: 153, b: 155 }, cmyk: { c: 20, m: 14, y: 12, k: 40 } },
+  { name: 'Pantone Cool Gray 10 C', code: 'Cool Gray 10 C', hex: '#63666A', rgb: { r: 99, g: 102, b: 106 }, cmyk: { c: 40, m: 30, y: 20, k: 66 } },
+  { name: 'Pantone Silver 877 C', code: '877 C', hex: '#8A8D8F', rgb: { r: 138, g: 141, b: 143 }, cmyk: { c: 24, m: 17, y: 16, k: 42 } },
 ];
 
 export function rgbToCmyk(r: number, g: number, b: number): { c: number; m: number; y: number; k: number } {
   let c = 1 - r / 255;
   let m = 1 - g / 255;
   let y = 1 - b / 255;
-  let k = Math.min(c, Math.min(m, y));
-  
-  if (k === 1) {
+  const k = Math.min(c, Math.min(m, y));
+
+  if (k >= 0.999) {
     return { c: 0, m: 0, y: 0, k: 100 };
   }
-  
+
   c = Math.round(((c - k) / (1 - k)) * 100);
   m = Math.round(((m - k) / (1 - k)) * 100);
   y = Math.round(((y - k) / (1 - k)) * 100);
-  k = Math.round(k * 100);
-  
-  return { c, m, y, k };
+  const kPct = Math.round(k * 100);
+
+  return { c, m, y, k: kPct };
 }
 
 export function cmykToRgb(c: number, m: number, y: number, k: number): { r: number; g: number; b: number } {
-  const cc = c / 100;
-  const mm = m / 100;
-  const yy = y / 100;
-  const kk = k / 100;
+  const cc = Math.max(0, Math.min(100, c)) / 100;
+  const mm = Math.max(0, Math.min(100, m)) / 100;
+  const yy = Math.max(0, Math.min(100, y)) / 100;
+  const kk = Math.max(0, Math.min(100, k)) / 100;
 
   const r = Math.round(255 * (1 - cc) * (1 - kk));
   const g = Math.round(255 * (1 - mm) * (1 - kk));
   const b = Math.round(255 * (1 - yy) * (1 - kk));
 
-  return { r: Math.max(0, Math.min(255, r)), g: Math.max(0, Math.min(255, g)), b: Math.max(0, Math.min(255, b)) };
+  return {
+    r: Math.max(0, Math.min(255, r)),
+    g: Math.max(0, Math.min(255, g)),
+    b: Math.max(0, Math.min(255, b)),
+  };
+}
+
+/**
+ * Simulates how CMYK ink densities visually look when printed on coated offset paper
+ * (approximating ISO Coated v2 / FOGRA39 primaries and ink trapping).
+ * Demonstrates out-of-gamut shift compared to glowing RGB screens.
+ */
+export function simulateCmykPrintRgb(
+  cPct: number,
+  mPct: number,
+  yPct: number,
+  kPct: number
+): { r: number; g: number; b: number; hex: string } {
+  const c = Math.max(0, Math.min(100, cPct)) / 100;
+  const m = Math.max(0, Math.min(100, mPct)) / 100;
+  const y = Math.max(0, Math.min(100, yPct)) / 100;
+  const k = Math.max(0, Math.min(100, kPct)) / 100;
+
+  // Approximate FOGRA39 / Coated offset primaries in linear-ish RGB reflectance space
+  // Paper white (slightly warm bright coated stock ~250, 249, 246)
+  // Cyan ink absorbs R strongly, slight G/B absorption
+  // Magenta ink absorbs G strongly, slight B absorption
+  // Yellow ink absorbs B strongly, tiny G absorption
+  const rRef =
+    (1 - c * 0.92 - m * 0.08 - y * 0.01) *
+    (1 - k * 0.87);
+  const gRef =
+    (1 - c * 0.34 - m * 0.89 - y * 0.07) *
+    (1 - k * 0.88);
+  const bRef =
+    (1 - c * 0.14 - m * 0.45 - y * 0.91) *
+    (1 - k * 0.89);
+
+  const clamp255 = (val: number) => Math.max(0, Math.min(255, Math.round(val)));
+
+  const r = clamp255(250 * Math.max(0.06, rRef));
+  const g = clamp255(249 * Math.max(0.06, gRef));
+  const b = clamp255(246 * Math.max(0.06, bRef));
+
+  return { r, g, b, hex: rgbToHex(r, g, b) };
 }
 
 export function rgbToHex(r: number, g: number, b: number): string {
@@ -584,17 +701,96 @@ export function rgbToHex(r: number, g: number, b: number): string {
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
 }
 
-export function hexToRgb(hex: string): { r: number; g: number; b: number } {
-  let clean = hex.replace('#', '');
+export function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
+  let clean = hex.trim().replace('#', '');
   if (clean.length === 3) {
-    clean = clean.split('').map(c => c + c).join('');
+    clean = clean
+      .split('')
+      .map((c) => c + c)
+      .join('');
   }
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
   const num = parseInt(clean, 16);
-  if (isNaN(num)) return { r: 0, g: 0, b: 0 };
   return {
     r: (num >> 16) & 255,
     g: (num >> 8) & 255,
-    b: num & 255
+    b: num & 255,
+  };
+}
+
+export function rgbToHsv(r: number, g: number, b: number): { h: number; s: number; v: number } {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const d = max - min;
+
+  let h = 0;
+  if (d !== 0) {
+    switch (max) {
+      case rn:
+        h = ((gn - bn) / d) % 6;
+        break;
+      case gn:
+        h = (bn - rn) / d + 2;
+        break;
+      case bn:
+        h = (rn - gn) / d + 4;
+        break;
+    }
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+
+  const s = max === 0 ? 0 : d / max;
+  const v = max;
+
+  return {
+    h: Math.round(h),
+    s: Math.round(s * 100),
+    v: Math.round(v * 100),
+  };
+}
+
+export function hsvToRgb(h: number, s: number, v: number): { r: number; g: number; b: number } {
+  const hn = ((h % 360) + 360) % 360;
+  const sn = Math.max(0, Math.min(100, s)) / 100;
+  const vn = Math.max(0, Math.min(100, v)) / 100;
+
+  const c = vn * sn;
+  const x = c * (1 - Math.abs(((hn / 60) % 2) - 1));
+  const m = vn - c;
+
+  let rp = 0;
+  let gp = 0;
+  let bp = 0;
+
+  if (hn < 60) {
+    rp = c;
+    gp = x;
+  } else if (hn < 120) {
+    rp = x;
+    gp = c;
+  } else if (hn < 180) {
+    gp = c;
+    bp = x;
+  } else if (hn < 240) {
+    gp = x;
+    bp = c;
+  } else if (hn < 300) {
+    rp = x;
+    bp = c;
+  } else {
+    rp = c;
+    bp = x;
+  }
+
+  return {
+    r: Math.round((rp + m) * 255),
+    g: Math.round((gp + m) * 255),
+    b: Math.round((bp + m) * 255),
   };
 }
 
@@ -613,9 +809,15 @@ export function rgbToHsl(r: number, g: number, b: number): { h: number; s: numbe
     const d = max - min;
     s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
     switch (max) {
-      case rn: h = (gn - bn) / d + (gn < bn ? 6 : 0); break;
-      case gn: h = (bn - rn) / d + 2; break;
-      case bn: h = (rn - gn) / d + 4; break;
+      case rn:
+        h = (gn - bn) / d + (gn < bn ? 6 : 0);
+        break;
+      case gn:
+        h = (bn - rn) / d + 2;
+        break;
+      case bn:
+        h = (rn - gn) / d + 4;
+        break;
     }
     h /= 6;
   }
@@ -623,56 +825,124 @@ export function rgbToHsl(r: number, g: number, b: number): { h: number; s: numbe
   return {
     h: Math.round(h * 360),
     s: Math.round(s * 100),
-    l: Math.round(l * 100)
+    l: Math.round(l * 100),
   };
 }
 
-export function findNearestPantone(r: number, g: number, b: number): PantoneSwatch & { deltaE: number } {
-  let best = PANTONE_REFERENCE_LIBRARY[0];
-  let minDiff = Infinity;
+function rgbToLab(r: number, g: number, b: number): { l: number; a: number; b: number } {
+  const linearize = (ch: number) => {
+    const n = ch / 255;
+    return n > 0.04045 ? Math.pow((n + 0.055) / 1.055, 2.4) : n / 12.92;
+  };
 
-  for (const p of PANTONE_REFERENCE_LIBRARY) {
-    const dr = p.rgb.r - r;
-    const dg = p.rgb.g - g;
-    const db = p.rgb.b - b;
-    const diff = Math.sqrt(dr * dr + dg * dg + db * db);
-    if (diff < minDiff) {
-      minDiff = diff;
-      best = p;
-    }
-  }
+  const rl = linearize(r);
+  const gl = linearize(g);
+  const bl = linearize(b);
 
-  return { ...best, deltaE: Math.round((minDiff / 441.67) * 100) };
+  // sRGB to XYZ (D65)
+  const x = (rl * 0.4124564 + gl * 0.3575761 + bl * 0.1804375) / 0.95047;
+  const y = (rl * 0.2126729 + gl * 0.7151522 + bl * 0.072175) / 1.0;
+  const z = (rl * 0.0193339 + gl * 0.119192 + bl * 0.9503041) / 1.08883;
+
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+
+  const fx = f(x);
+  const fy = f(y);
+  const fz = f(z);
+
+  return {
+    l: 116 * fy - 16,
+    a: 500 * (fx - fy),
+    b: 200 * (fy - fz),
+  };
 }
 
-export function analyzePrintCompatibility(r: number, g: number, b: number, c: number, m: number, y: number, k: number) {
+function calculateDeltaE(
+  rgbA: { r: number; g: number; b: number },
+  rgbB: { r: number; g: number; b: number }
+): number {
+  const labA = rgbToLab(rgbA.r, rgbA.g, rgbA.b);
+  const labB = rgbToLab(rgbB.r, rgbB.g, rgbB.b);
+  const dl = labA.l - labB.l;
+  const da = labA.a - labB.a;
+  const db = labA.b - labB.b;
+  return Math.sqrt(dl * dl + da * da + db * db);
+}
+
+export function findNearestPantones(r: number, g: number, b: number, count = 4): PantoneMatchResult[] {
+  const scored = PANTONE_REFERENCE_LIBRARY.map((p) => {
+    const de = calculateDeltaE({ r, g, b }, p.rgb);
+    const similarity = Math.max(0, Math.min(100, Math.round(100 - de * 1.45)));
+    return {
+      ...p,
+      deltaE: Number(de.toFixed(1)),
+      similarity,
+    };
+  });
+
+  scored.sort((a, b) => a.deltaE - b.deltaE);
+  return scored.slice(0, count);
+}
+
+export function findNearestPantone(r: number, g: number, b: number): PantoneMatchResult {
+  return findNearestPantones(r, g, b, 1)[0];
+}
+
+export function analyzePrintCompatibility(
+  r: number,
+  g: number,
+  b: number,
+  c: number,
+  m: number,
+  y: number,
+  k: number
+) {
   const tac = c + m + y + k;
   const warnings: string[] = [];
-  let recommendation = 'Excelente para impressão offset e digital.';
+  let recommendation = 'Cor segura para impressão offset (couchê/offset) e impressão digital CMYK.';
   let isGamutSafe = true;
 
+  const proof = simulateCmykPrintRgb(c, m, y, k);
+  const proofDeltaE = calculateDeltaE({ r, g, b }, proof);
+
   if (tac > 320) {
-    warnings.push(`TAC (Cobertura Total de Tinta) de ${tac}% excede o limite recomendado para offset (máx 300-320%). Risco de decalque e manchamento.`);
+    warnings.push(
+      `TAC (Cobertura Total de Tinta) de ${tac}% excede o limite de 300–320% para offset. Risco de decalque e secagem lenta.`
+    );
     isGamutSafe = false;
-    recommendation = 'Reduza a densidade de CMYK para evitar acúmulo excessivo de tinta.';
+    recommendation = 'Reduza os canais CMYK (especialmente excesso de C/M/Y sob preto alto) para ficar abaixo de 300%.';
   } else if (tac > 300) {
-    warnings.push(`TAC de ${tac}% está no limite superior para papéis revestidos (couchê). Atenção à secagem.`);
+    warnings.push(
+      `TAC de ${tac}% está no limite superior para papel couchê e acima do ideal para papel offset não revestido (máx. 260–280%).`
+    );
   }
 
   const maxChannel = Math.max(r, g, b);
   const minChannel = Math.min(r, g, b);
   const saturation = maxChannel === 0 ? 0 : (maxChannel - minChannel) / maxChannel;
 
-  if (saturation > 0.85 && maxChannel > 220) {
-    warnings.push('Cor altamente saturada (tipo RGB puro / tela). Na conversão para CMYK offset, haverá perda perceptível de vivacidade (fora de gama).');
-    recommendation = 'Considere ajustar visualmente em CMYK ou utilizar spot color (Pantone) se alta fidelidade de brilho for exigida.';
+  if (proofDeltaE > 16 || (saturation > 0.82 && maxChannel > 210)) {
+    isGamutSafe = false;
+    warnings.push(
+      `Desvio perceptível de gama RGB → CMYK (ΔE ≈ ${proofDeltaE.toFixed(1)}). Cores muito luminosas/neon perdem brilho na quadricromia.`
+    );
+    recommendation =
+      'Compare a amostra CMYK simulada ao lado. Para manter vibração fiel, utilize tinta especial Pantone (Spot Color).';
   }
 
   if (k > 90 && (c > 0 || m > 0 || y > 0)) {
-    recommendation = 'Preto Rico (Rich Black) ideal para grandes áreas chapadas. Não recomendado para textos pequenos (< 10pt).';
+    recommendation =
+      'Preto Rico (Rich Black) ideal para chapados e fundos escuros. Para textos pequenos (< 10pt), prefira C:0 M:0 Y:0 K:100.';
   } else if (k === 100 && c === 0 && m === 0 && y === 0) {
-    recommendation = 'Preto 100% K puro ideal para textos e linhas finas.';
+    recommendation = 'Preto 100% K puro (overprint seguro) ideal para textos, códigos de barras e linhas finas.';
   }
 
-  return { tac, warnings, recommendation, isGamutSafe };
+  return {
+    tac,
+    warnings,
+    recommendation,
+    isGamutSafe,
+    proofDeltaE: Number(proofDeltaE.toFixed(1)),
+  };
 }
+
