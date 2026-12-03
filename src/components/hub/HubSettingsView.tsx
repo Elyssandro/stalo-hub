@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import {
   Check,
   Database,
+  Download,
   Globe,
   Moon,
   RotateCcw,
   Smartphone,
   Sun,
   Trash2,
+  Upload,
   Wifi,
   WifiOff,
 } from 'lucide-react';
@@ -40,7 +42,57 @@ export const HubSettingsView: React.FC = () => {
 
   const showTempFeedback = (msg: string) => {
     setFeedback(msg);
-    setTimeout(() => setFeedback(null), 3000);
+    setTimeout(() => setFeedback(null), 3500);
+  };
+
+  const handleExportBackupJson = () => {
+    const payload = {
+      version: '1.0',
+      exportedAt: new Date().toISOString(),
+      storageType: 'IndexedDB & LocalStorage (100% Local)',
+      favorites,
+      history,
+      settings,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `stalo_hub_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    showTempFeedback('Backup JSON exportado com sucesso (dados locais salvos em arquivo).');
+  };
+
+  const handleImportBackupJson = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const json = JSON.parse(evt.target?.result as string);
+        if (json && typeof json === 'object') {
+          if (Array.isArray(json.favorites)) {
+            localStorage.setItem('stalo_hub_favorites', JSON.stringify(json.favorites));
+          }
+          if (Array.isArray(json.history)) {
+            localStorage.setItem('stalo_hub_history', JSON.stringify(json.history));
+          }
+          if (json.settings && typeof json.settings === 'object') {
+            localStorage.setItem('stalo_hub_settings', JSON.stringify(json.settings));
+          }
+          showTempFeedback('Backup restaurado com sucesso! Recarregando dados locais...');
+          setTimeout(() => window.location.reload(), 1500);
+        } else {
+          showTempFeedback('Arquivo de backup inválido.');
+        }
+      } catch {
+        showTempFeedback('Erro ao processar arquivo JSON de backup.');
+      }
+    };
+    reader.readAsText(file);
   };
 
   return (
@@ -190,7 +242,7 @@ export const HubSettingsView: React.FC = () => {
         </div>
 
         <p className="text-xs text-[#5B6D85] dark:text-[#9FB4CF] leading-relaxed">
-          O STALO HUB 1.0 possui Manifesto Web e Service Worker configurados para instalação em desktop ou celular e cache offline das ferramentas locais (PDF, gráfica, imagens, ZIP e utilitários).
+          O STALO HUB opera 100% no seu navegador via IndexedDB e LocalStorage. Nenhum arquivo de PDF, imagem ou dado de projeto é enviado a servidores externos. Funciona totalmente offline.
         </p>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#EDF6FB] dark:border-[#24395E]">
@@ -267,6 +319,22 @@ export const HubSettingsView: React.FC = () => {
         <div className="pt-4 border-t border-[#EDF6FB] dark:border-[#24395E] flex flex-wrap items-center gap-2.5">
           <button
             type="button"
+            onClick={handleExportBackupJson}
+            className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            title="Baixar arquivo JSON com favoritos, histórico e preferências"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Exportar Backup (JSON)</span>
+          </button>
+
+          <label className="px-3.5 py-2 rounded-xl border border-[#DCEEF7] dark:border-[#273C63] hover:bg-[#EEF8FC] dark:hover:bg-[#22355B] text-xs font-semibold text-[#172554] dark:text-[#E2EDF8] inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+            <Upload className="w-3.5 h-3.5" />
+            <span>Importar Backup</span>
+            <input type="file" accept="application/json" onChange={handleImportBackupJson} className="hidden" />
+          </label>
+
+          <button
+            type="button"
             onClick={async () => {
               await clearHistory();
               showTempFeedback('Histórico de atividades apagado.');
@@ -293,12 +361,12 @@ export const HubSettingsView: React.FC = () => {
             <button
               type="button"
               onClick={() => setConfirmResetAll(true)}
-              className="px-3.5 py-2 rounded-xl border border-rose-500/30 hover:bg-rose-500/10 text-xs font-semibold text-rose-600 dark:text-rose-400 inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl border border-rose-500/30 hover:bg-rose-500/10 text-xs font-semibold text-rose-600 dark:text-rose-400 inline-flex items-center gap-1.5 cursor-pointer ml-auto"
             >
               <span>Apagar todos os dados locais</span>
             </button>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 ml-auto">
               <button
                 type="button"
                 onClick={async () => {
