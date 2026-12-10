@@ -782,7 +782,9 @@ export async function createImageUrlFromFileItem(item: FileItem, pageNumber = 1)
 
 export interface GabaritoSheetConfig {
   item?: FileItem;
+  items?: FileItem[];
   itemVerso?: FileItem;
+  itemsVerso?: FileItem[];
   pieceWmm: number;
   pieceHmm: number;
   sangriaMm: number;
@@ -821,10 +823,12 @@ export async function generateGabaritoWithArtworkPdf(config: {
   sangriaMm: number;
   segurancaMm: number;
   item?: FileItem;
+  items?: FileItem[];
   itemVerso?: FileItem;
+  itemsVerso?: FileItem[];
   cutMarksOnlyFront?: boolean;
 }): Promise<Uint8Array> {
-  const { title, widthMm, heightMm, sangriaMm, segurancaMm, item, itemVerso, cutMarksOnlyFront } = config;
+  const { title, widthMm, heightMm, sangriaMm, segurancaMm, item, items, itemVerso, itemsVerso, cutMarksOnlyFront } = config;
   const doc = await PDFDocument.create();
 
   const outerBorderMm = 15;
@@ -842,12 +846,20 @@ export async function generateGabaritoWithArtworkPdf(config: {
     });
   };
 
-  const pagesToCreate: { artItem?: FileItem; isVerso: boolean }[] = [];
-  if (itemVerso) {
-    pagesToCreate.push({ artItem: item, isVerso: false });
-    pagesToCreate.push({ artItem: itemVerso, isVerso: true });
+  const frontList = items && items.length > 0 ? items : (item ? [item] : []);
+  const versoList = itemsVerso && itemsVerso.length > 0 ? itemsVerso : (itemVerso ? [itemVerso] : []);
+
+  const pagesToCreate: { artItem?: FileItem; isVerso: boolean; labelIndex: number }[] = [];
+  if (frontList.length > 0) {
+    frontList.forEach((fItem, idx) => {
+      pagesToCreate.push({ artItem: fItem, isVerso: false, labelIndex: idx + 1 });
+      if (versoList.length > 0) {
+        const vItem = versoList[idx % versoList.length];
+        pagesToCreate.push({ artItem: vItem, isVerso: true, labelIndex: idx + 1 });
+      }
+    });
   } else {
-    pagesToCreate.push({ artItem: item, isVerso: false });
+    pagesToCreate.push({ artItem: undefined, isVerso: false, labelIndex: 1 });
   }
 
   for (const pConfig of pagesToCreate) {
@@ -921,7 +933,7 @@ export async function generateGabaritoWithArtworkPdf(config: {
     }
 
     if (!pConfig.artItem) {
-      const sideLabel = pConfig.isVerso ? ' [VERSO]' : (itemVerso ? ' [FRENTE]' : '');
+      const sideLabel = pConfig.isVerso ? ' [VERSO]' : (itemVerso || itemsVerso?.length ? ' [FRENTE]' : '');
       page.drawText(`Gabarito Técnico${sideLabel}: ${title}`, {
         x: mm2pt(outerBorderMm),
         y: mm2pt(totalHeightMm) - mm2pt(7),
@@ -945,7 +957,9 @@ export async function generateGabaritoWithArtworkPdf(config: {
 export async function imposeGabaritoOnSheet(config: GabaritoSheetConfig): Promise<GabaritoSheetResult> {
   const {
     item,
+    items,
     itemVerso,
+    itemsVerso,
     pieceWmm,
     pieceHmm,
     sangriaMm,
@@ -1029,56 +1043,60 @@ export async function imposeGabaritoOnSheet(config: GabaritoSheetConfig): Promis
   const startX = (best.sheetWpt - gridW) / 2;
   const startY = (best.sheetHpt - gridH) / 2;
 
-  // Prepare artwork for Frente
-  let embeddedPages: any[] = [];
-  let embeddedImg: any = null;
+  const frontList = items && items.length > 0 ? items : (item ? [item] : []);
+  const versoList = itemsVerso && itemsVerso.length > 0 ? itemsVerso : (itemVerso ? [itemVerso] : []);
 
-  if (item) {
-    if (item.kind === 'pdf') {
-      const srcDoc = await PDFDocument.load(item.b, { ignoreEncryption: true });
-      const indices = srcDoc.getPageIndices();
-      embeddedPages = await Promise.all(
-        indices.map(async (idx) => {
-          const rawPage = srcDoc.getPage(idx);
-          if (!rawPage.node.Contents()) return null;
-          const [ep] = await doc.embedPdf(srcDoc, [idx]);
-          return ep;
-        })
-      );
-    } else {
-      embeddedImg = await embedImageInDoc(doc, item);
-    }
-  }
+  // Pre-embed front items
+  const embeddedFronts = await Promise.all(
+    frontList.map(async (it: FileItem) => {
+      if (it.kind === 'pdf') {
+        const srcDoc = await PDFDocument.load(it.b, { ignoreEncryption: true });
+        const indices = srcDoc.getPageIndices();
+        const pages = await Promise.all(
+          indices.map(async (idx) => {
+            const rawPage = srcDoc.getPage(idx);
+            if (!rawPage.node.Contents()) return null;
+            const [ep] = await doc.embedPdf(srcDoc, [idx]);
+            return ep;
+          })
+        );
+        return { kind: 'pdf' as const, pages: pages.filter(Boolean) };
+      } else {
+        const img = await embedImageInDoc(doc, it);
+        return { kind: 'img' as const, img };
+      }
+    })
+  );
 
-  // Prepare artwork for Verso
-  let embeddedVersoPages: any[] = [];
-  let embeddedVersoImg: any = null;
+  // Pre-embed verso items
+  const embeddedVersos = await Promise.all(
+    versoList.map(async (it: FileItem) => {
+      if (it.kind === 'pdf') {
+        const srcDoc = await PDFDocument.load(it.b, { ignoreEncryption: true });
+        const indices = srcDoc.getPageIndices();
+        const pages = await Promise.all(
+          indices.map(async (idx) => {
+            const rawPage = srcDoc.getPage(idx);
+            if (!rawPage.node.Contents()) return null;
+            const [ep] = await doc.embedPdf(srcDoc, [idx]);
+            return ep;
+          })
+        );
+        return { kind: 'pdf' as const, pages: pages.filter(Boolean) };
+      } else {
+        const img = await embedImageInDoc(doc, it);
+        return { kind: 'img' as const, img };
+      }
+    })
+  );
 
-  if (itemVerso) {
-    if (itemVerso.kind === 'pdf') {
-      const srcDoc = await PDFDocument.load(itemVerso.b, { ignoreEncryption: true });
-      const indices = srcDoc.getPageIndices();
-      embeddedVersoPages = await Promise.all(
-        indices.map(async (idx) => {
-          const rawPage = srcDoc.getPage(idx);
-          if (!rawPage.node.Contents()) return null;
-          const [ep] = await doc.embedPdf(srcDoc, [idx]);
-          return ep;
-        })
-      );
-    } else {
-      embeddedVersoImg = await embedImageInDoc(doc, itemVerso);
-    }
-  }
+  const isDuplex = embeddedVersos.length > 0 || embeddedFronts.some((f: any) => f.kind === 'pdf' && f.pages.length > 1);
 
-  const isDuplex = !!itemVerso || embeddedPages.length > 1;
+  const maxItems = Math.max(frontList.length, versoList.length, 1);
+  const effectiveTarget = Math.max(targetQuantity || 1, maxItems);
+  const neededSets = Math.ceil(effectiveTarget / best.total);
 
-  // Calculate sheet count
   let sheetCount = 1;
-  const neededSets = targetQuantity && targetQuantity > best.total 
-    ? Math.ceil(targetQuantity / best.total) 
-    : 1;
-
   if (isDuplex) {
     sheetCount = neededSets * 2;
   } else {
@@ -1089,27 +1107,14 @@ export async function imposeGabaritoOnSheet(config: GabaritoSheetConfig): Promis
   for (let s = 0; s < sheetCount; s++) {
     const page = doc.addPage([best.sheetWpt, best.sheetHpt]);
     const isVerso = isDuplex && (s % 2 === 1);
-
-    // Pick artwork element
-    let currentEmbedded: any = null;
-    let currentKind: 'pdf' | 'img' | undefined = undefined;
-
-    if (isVerso) {
-      if (itemVerso) {
-        currentEmbedded = embeddedVersoPages.length > 0 ? embeddedVersoPages[0] : embeddedVersoImg;
-        currentKind = itemVerso.kind;
-      } else if (embeddedPages.length > 1) {
-        currentEmbedded = embeddedPages[1];
-        currentKind = 'pdf';
-      }
-    } else {
-      currentEmbedded = embeddedPages.length > 0 ? embeddedPages[0] : embeddedImg;
-      currentKind = item?.kind;
-    }
+    const sheetPairIndex = Math.floor(s / (isDuplex ? 2 : 1));
 
     // Draw poses
     for (let r = 0; r < best.rows; r++) {
       for (let c = 0; c < best.cols; c++) {
+        const poseIndex = r * best.cols + c;
+        const globalPoseOffset = sheetPairIndex * best.total + poseIndex;
+
         // Duplex alignment: flip columns horizontally on verso
         const actualCol = isVerso ? (best.cols - 1 - c) : c;
         const cutX = startX + actualCol * (best.pwPt + gapPt);
@@ -1120,10 +1125,31 @@ export async function imposeGabaritoOnSheet(config: GabaritoSheetConfig): Promis
         const bleedW = best.pwPt + 2 * bleedPt;
         const bleedH = best.phPt + 2 * bleedPt;
 
-        if (currentEmbedded) {
-          if (currentKind === 'pdf') {
+        let activeEmbed: any = null;
+        let activeKind: 'pdf' | 'img' | undefined = undefined;
+
+        if (isVerso) {
+          if (embeddedVersos.length > 0) {
+            const v = embeddedVersos[globalPoseOffset % embeddedVersos.length];
+            activeKind = v.kind;
+            activeEmbed = v.kind === 'pdf' ? (v.pages[0]) : v.img;
+          } else if (embeddedFronts.length > 0) {
+            const f = embeddedFronts[globalPoseOffset % embeddedFronts.length];
+            activeKind = f.kind;
+            activeEmbed = f.kind === 'pdf' ? (f.pages && f.pages.length > 1 ? f.pages[1] : f.pages?.[0]) : f.img;
+          }
+        } else {
+          if (embeddedFronts.length > 0) {
+            const f = embeddedFronts[globalPoseOffset % embeddedFronts.length];
+            activeKind = f.kind;
+            activeEmbed = f.kind === 'pdf' ? (f.pages?.[0]) : f.img;
+          }
+        }
+
+        if (activeEmbed) {
+          if (activeKind === 'pdf') {
             if (best.isRotated) {
-              page.drawPage(currentEmbedded, {
+              page.drawPage(activeEmbed, {
                 x: bleedX + bleedW,
                 y: bleedY,
                 width: bleedH,
@@ -1131,7 +1157,7 @@ export async function imposeGabaritoOnSheet(config: GabaritoSheetConfig): Promis
                 rotate: degrees(90),
               });
             } else {
-              page.drawPage(currentEmbedded, {
+              page.drawPage(activeEmbed, {
                 x: bleedX,
                 y: bleedY,
                 width: bleedW,
@@ -1140,7 +1166,7 @@ export async function imposeGabaritoOnSheet(config: GabaritoSheetConfig): Promis
             }
           } else {
             if (best.isRotated) {
-              page.drawImage(currentEmbedded, {
+              page.drawImage(activeEmbed, {
                 x: bleedX + bleedW,
                 y: bleedY,
                 width: bleedH,
@@ -1148,7 +1174,7 @@ export async function imposeGabaritoOnSheet(config: GabaritoSheetConfig): Promis
                 rotate: degrees(90),
               });
             } else {
-              page.drawImage(currentEmbedded, {
+              page.drawImage(activeEmbed, {
                 x: bleedX,
                 y: bleedY,
                 width: bleedW,

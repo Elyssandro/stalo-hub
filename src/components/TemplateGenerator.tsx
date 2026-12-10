@@ -7,6 +7,7 @@ import {
   readFileItem, 
   createImageUrlFromFileItem, 
   formatBytes,
+  extractPagesAsFileItems,
   SHEET_SIZES_MM 
 } from '../lib/pdfUtils';
 import { renderPdfPageThumbnail } from '../lib/pdfThumbnail';
@@ -131,11 +132,11 @@ export const TemplateGenerator: React.FC = () => {
   const [segurancaMm, setSegurancaMm] = useState<number>(3);
   const [presetTitle, setPresetTitle] = useState<string>('Cartão de Visita (90 × 50 mm)');
   
-  // Artwork files: Frente & Verso
-  const [uploadedFileFront, setUploadedFileFront] = useState<FileItem | null>(null);
-  const [uploadedFileVerso, setUploadedFileVerso] = useState<FileItem | null>(null);
-  const [artworkImgFront, setArtworkImgFront] = useState<HTMLImageElement | null>(null);
-  const [artworkImgVerso, setArtworkImgVerso] = useState<HTMLImageElement | null>(null);
+  // Artwork files: Frente & Verso (Multiple support)
+  const [uploadedFilesFront, setUploadedFilesFront] = useState<FileItem[]>([]);
+  const [uploadedFilesVerso, setUploadedFilesVerso] = useState<FileItem[]>([]);
+  const [artworkImgsFront, setArtworkImgsFront] = useState<HTMLImageElement[]>([]);
+  const [artworkImgsVerso, setArtworkImgsVerso] = useState<HTMLImageElement[]>([]);
   
   // Active canvas preview side
   const [activePreviewSide, setActivePreviewSide] = useState<'frente' | 'verso'>('frente');
@@ -224,97 +225,101 @@ export const TemplateGenerator: React.FC = () => {
   const sheetTotalPoses = isRotatedBest ? totalRotated : totalNormal;
   const estimatedSheetsNeeded = sheetTotalPoses > 0 ? Math.ceil(targetQuantity / sheetTotalPoses) : 0;
 
-  // Confirm page chosen from PDF selector modal
+  // Confirm pages chosen from PDF selector modal (supports multiple pages)
   const handleConfirmPdfPage = async (selectedPages: SelectedPdfPage[]) => {
-    if (!selectedPages || selectedPages.length === 0 || !pendingPdfTarget) return;
-    const selected = selectedPages[0];
+    if (!selectedPages || selectedPages.length === 0 || !pendingPdfTarget || !pendingPdfFile) return;
 
-    const img = new Image();
-    await new Promise<void>((resolve) => {
-      img.onload = () => resolve();
-      img.onerror = () => resolve();
-      img.src = selected.dataUrl;
-    });
-
-    if (pendingPdfTarget === 'frente') {
-      setUploadedFileFront(selected.file);
-      setArtworkImgFront(img);
-      setActivePreviewSide('frente');
-
-      // Auto-pair verso if the PDF has at least 2 pages and verso is empty
-      if (selected.file.pages >= 2 && selected.pageNumber === 1 && !uploadedFileVerso) {
-        const page2Thumb = await renderPdfPageThumbnail(selected.file.b, 2);
-        if (page2Thumb) {
-          const img2 = new Image();
-          img2.onload = () => {
-            setArtworkImgVerso(img2);
-            setUploadedFileVerso(selected.file);
-          };
-          img2.src = page2Thumb;
-        }
-      }
-    } else {
-      setUploadedFileVerso(selected.file);
-      setArtworkImgVerso(img);
-      setActivePreviewSide('verso');
-    }
-
-    setPendingPdfFile(null);
-    setPendingPdfTarget(null);
-  };
-
-  // Handle uploaded artwork file
-  const handleFileUpload = async (files: FileList | File[], target: 'frente' | 'verso') => {
-    setUploadError(null);
-    if (!files || files.length === 0) return;
-    const file = files[0];
     try {
-      const item = await readFileItem(file);
-      setImpositionResult(null);
+      const pageNums = selectedPages.map(p => p.pageNumber);
+      const extractedItems = await extractPagesAsFileItems(pendingPdfFile, pageNums);
 
-      if (item.kind === 'pdf') {
-        // Open PDF Page Selector Modal so the user can inspect ALL pages before confirming!
-        setPendingPdfTarget(target);
-        setPendingPdfFile(item);
-        return;
+      const newImgs: HTMLImageElement[] = [];
+      for (const sel of selectedPages) {
+        const img = new Image();
+        await new Promise<void>((resolve) => {
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+          img.src = sel.dataUrl;
+        });
+        newImgs.push(img);
       }
 
-      let imgEl: HTMLImageElement | null = null;
-      if (item.kind === 'img') {
-        const url = await createImageUrlFromFileItem(item);
-        if (url) {
-          const img = new Image();
-          await new Promise<void>((resolve) => {
-            img.onload = () => resolve();
-            img.onerror = () => resolve();
-            img.src = url;
-          });
-          imgEl = img;
-        }
-      }
-
-      if (target === 'frente') {
-        setUploadedFileFront(item);
-        setArtworkImgFront(imgEl);
+      if (pendingPdfTarget === 'frente') {
+        setUploadedFilesFront(prev => [...prev, ...extractedItems]);
+        setArtworkImgsFront(prev => [...prev, ...newImgs]);
         setActivePreviewSide('frente');
       } else {
-        setUploadedFileVerso(item);
-        setArtworkImgVerso(imgEl);
+        setUploadedFilesVerso(prev => [...prev, ...extractedItems]);
+        setArtworkImgsVerso(prev => [...prev, ...newImgs]);
         setActivePreviewSide('verso');
       }
     } catch (err: any) {
-      setUploadError(err.message || 'Erro ao carregar o arquivo da arte.');
+      setUploadError(err.message || 'Erro ao extrair páginas do PDF.');
+    } finally {
+      setPendingPdfFile(null);
+      setPendingPdfTarget(null);
     }
   };
 
-  const removeUploadedFile = (target: 'frente' | 'verso') => {
+  // Handle uploaded artwork files (supports multiple files)
+  const handleFileUpload = async (files: FileList | File[], target: 'frente' | 'verso') => {
+    setUploadError(null);
+    if (!files || files.length === 0) return;
+    try {
+      const newItems: FileItem[] = [];
+      const newImgs: HTMLImageElement[] = [];
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const item = await readFileItem(file);
+        if (item.kind === 'pdf') {
+          if (newItems.length === 0 && i === 0) {
+            setPendingPdfTarget(target);
+            setPendingPdfFile(item);
+            continue;
+          }
+        }
+
+        let imgEl: HTMLImageElement | null = null;
+        if (item.kind === 'img') {
+          const url = await createImageUrlFromFileItem(item);
+          if (url) {
+            const img = new Image();
+            await new Promise<void>((resolve) => {
+              img.onload = () => resolve();
+              img.onerror = () => resolve();
+              img.src = url;
+            });
+            imgEl = img;
+          }
+        }
+        newItems.push(item);
+        if (imgEl) newImgs.push(imgEl);
+      }
+
+      setImpositionResult(null);
+      if (target === 'frente') {
+        setUploadedFilesFront(prev => [...prev, ...newItems]);
+        setArtworkImgsFront(prev => [...prev, ...newImgs]);
+        setActivePreviewSide('frente');
+      } else {
+        setUploadedFilesVerso(prev => [...prev, ...newItems]);
+        setArtworkImgsVerso(prev => [...prev, ...newImgs]);
+        setActivePreviewSide('verso');
+      }
+    } catch (err: any) {
+      setUploadError(err.message || 'Erro ao carregar arquivos da arte.');
+    }
+  };
+
+  const removeUploadedFileIndex = (target: 'frente' | 'verso', index: number) => {
     if (target === 'frente') {
-      setUploadedFileFront(null);
-      setArtworkImgFront(null);
+      setUploadedFilesFront(prev => prev.filter((_, i) => i !== index));
+      setArtworkImgsFront(prev => prev.filter((_, i) => i !== index));
       if (fileInputFrontRef.current) fileInputFrontRef.current.value = '';
     } else {
-      setUploadedFileVerso(null);
-      setArtworkImgVerso(null);
+      setUploadedFilesVerso(prev => prev.filter((_, i) => i !== index));
+      setArtworkImgsVerso(prev => prev.filter((_, i) => i !== index));
       if (fileInputVersoRef.current) fileInputVersoRef.current.value = '';
     }
     setImpositionResult(null);
@@ -365,8 +370,10 @@ export const TemplateGenerator: React.FC = () => {
       }
     }
 
-    const currentImg = activePreviewSide === 'frente' ? artworkImgFront : artworkImgVerso;
-    const currentFile = activePreviewSide === 'frente' ? uploadedFileFront : uploadedFileVerso;
+    const currentImgs = activePreviewSide === 'frente' ? artworkImgsFront : artworkImgsVerso;
+    const currentFiles = activePreviewSide === 'frente' ? uploadedFilesFront : uploadedFilesVerso;
+    const currentImg = currentImgs[0] || null;
+    const currentFile = currentFiles[0] || null;
 
     // 0. Draw uploaded artwork if available (scaled to fill bleed)
     if (currentImg) {
@@ -475,22 +482,24 @@ export const TemplateGenerator: React.FC = () => {
       ctx.stroke();
     }
 
-  }, [widthMm, heightMm, sangriaMm, segurancaMm, totalW, totalH, safeW, safeH, artworkImgFront, artworkImgVerso, uploadedFileFront, uploadedFileVerso, activePreviewSide, showGuides, cutMarksOnlyFront]);
+  }, [widthMm, heightMm, sangriaMm, segurancaMm, totalW, totalH, safeW, safeH, artworkImgsFront, artworkImgsVerso, uploadedFilesFront, uploadedFilesVerso, activePreviewSide, showGuides, cutMarksOnlyFront]);
 
   // Generate Single Piece PDF
   const handleDownloadSinglePdf = async () => {
     setGeneratingPdf(true);
     try {
       let bytes: Uint8Array;
-      if (uploadedFileFront || uploadedFileVerso) {
+      if (uploadedFilesFront.length > 0 || uploadedFilesVerso.length > 0) {
         bytes = await generateGabaritoWithArtworkPdf({
           title: presetTitle,
           widthMm,
           heightMm,
           sangriaMm,
           segurancaMm,
-          item: uploadedFileFront || undefined,
-          itemVerso: uploadedFileVerso || undefined,
+          items: uploadedFilesFront.length > 0 ? uploadedFilesFront : undefined,
+          item: uploadedFilesFront.length === 1 ? uploadedFilesFront[0] : undefined,
+          itemsVerso: uploadedFilesVerso.length > 0 ? uploadedFilesVerso : undefined,
+          itemVerso: uploadedFilesVerso.length === 1 ? uploadedFilesVerso[0] : undefined,
           cutMarksOnlyFront,
         });
       } else {
@@ -524,8 +533,10 @@ export const TemplateGenerator: React.FC = () => {
     setGeneratingPdf(true);
     try {
       const res = await imposeGabaritoOnSheet({
-        item: uploadedFileFront || undefined,
-        itemVerso: uploadedFileVerso || undefined,
+        items: uploadedFilesFront.length > 0 ? uploadedFilesFront : undefined,
+        item: uploadedFilesFront.length === 1 ? uploadedFilesFront[0] : undefined,
+        itemsVerso: uploadedFilesVerso.length > 0 ? uploadedFilesVerso : undefined,
+        itemVerso: uploadedFilesVerso.length === 1 ? uploadedFilesVerso[0] : undefined,
         pieceWmm: widthMm,
         pieceHmm: heightMm,
         sangriaMm,
@@ -631,132 +642,166 @@ export const TemplateGenerator: React.FC = () => {
               </span>
             </div>
 
-            {/* Upload Frente */}
-            <div className="space-y-1.5">
+            {/* Upload Frente (Múltiplas Artes) */}
+            <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-white flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-[#0067f4]" />
-                  Arte da Frente
+                  Artes da Frente ({uploadedFilesFront.length})
                 </span>
-                {uploadedFileFront && (
+                {uploadedFilesFront.length > 0 && (
                   <button
-                    onClick={() => removeUploadedFile('frente')}
+                    onClick={() => {
+                      setUploadedFilesFront([]);
+                      setArtworkImgsFront([]);
+                      if (fileInputFrontRef.current) fileInputFrontRef.current.value = '';
+                    }}
                     className="text-[10px] text-rose-400 hover:text-rose-300"
                   >
-                    Remover
+                    Remover todas
                   </button>
                 )}
               </div>
 
-              {uploadedFileFront ? (
-                <div className="p-3 rounded-xl bg-[#001b4a]/70 border border-[#0067f4]/50 flex items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {uploadedFileFront.kind === 'pdf' ? (
-                      <FileText className="w-4 h-4 text-rose-400 shrink-0" />
-                    ) : (
-                      <FileImage className="w-4 h-4 text-sky-400 shrink-0" />
-                    )}
-                    <span className="font-medium text-white truncate max-w-[190px]">
-                      {uploadedFileFront.name}
-                    </span>
-                    <span className="text-[10px] uppercase font-bold text-emerald-400 shrink-0">
-                      {uploadedFileFront.format || uploadedFileFront.kind}
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => setActivePreviewSide('frente')}
-                    className={`px-2 py-1 rounded-lg text-[10px] font-bold ${
-                      activePreviewSide === 'frente' ? 'bg-[#0067f4] text-white' : 'bg-[var(--sf3)] text-[var(--mt)] hover:text-white'
-                    }`}
-                  >
-                    Ver
-                  </button>
-                </div>
-              ) : (
-                <div
-                  onClick={() => fileInputFrontRef.current?.click()}
-                  className="border border-dashed border-[var(--bd)] hover:border-[#0067f4] bg-[#0B1930]/60 rounded-xl p-3 text-center cursor-pointer transition-all hover:bg-[#001b4a]/30"
-                >
-                  <input
-                    type="file"
-                    ref={fileInputFrontRef}
-                    accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tiff,.tif,application/pdf,image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      if (e.target.files) handleFileUpload(e.target.files, 'frente');
-                      e.target.value = '';
-                    }}
-                  />
-                  <div className="flex items-center justify-center gap-2 text-xs text-[var(--mt)] hover:text-white">
-                    <Upload className="w-4 h-4 text-[#0067f4]" />
-                    <span className="font-semibold text-white">Carregar Arte da Frente</span>
-                  </div>
+              {uploadedFilesFront.length > 0 && (
+                <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                  {uploadedFilesFront.map((file, idx) => (
+                    <div key={file.id + idx} className="p-2.5 rounded-xl bg-[#001b4a]/70 border border-[#0067f4]/50 flex items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {file.kind === 'pdf' ? (
+                          <FileText className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                        ) : (
+                          <FileImage className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                        )}
+                        <span className="font-medium text-white truncate max-w-[150px]">
+                          {idx + 1}. {file.name}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          onClick={() => setActivePreviewSide('frente')}
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            activePreviewSide === 'frente' ? 'bg-[#0067f4] text-white' : 'bg-[var(--sf3)] text-[var(--mt)] hover:text-white'
+                          }`}
+                        >
+                          Ver
+                        </button>
+                        <button
+                          onClick={() => removeUploadedFileIndex('frente', idx)}
+                          className="text-rose-400 hover:text-rose-300 p-1 cursor-pointer"
+                          title="Remover esta arte"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
+
+              <div
+                onClick={() => fileInputFrontRef.current?.click()}
+                className="border border-dashed border-[var(--bd)] hover:border-[#0067f4] bg-[#0B1930]/60 rounded-xl p-3 text-center cursor-pointer transition-all hover:bg-[#001b4a]/30"
+              >
+                <input
+                  type="file"
+                  multiple
+                  ref={fileInputFrontRef}
+                  accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tiff,.tif,application/pdf,image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files) handleFileUpload(e.target.files, 'frente');
+                    e.target.value = '';
+                  }}
+                />
+                <div className="flex items-center justify-center gap-2 text-xs text-[var(--mt)] hover:text-white">
+                  <Upload className="w-4 h-4 text-[#0067f4]" />
+                  <span className="font-semibold text-white">
+                    {uploadedFilesFront.length > 0 ? 'Adicionar mais Frentes...' : 'Carregar Arte(s) da Frente (várias permitidas)'}
+                  </span>
+                </div>
+              </div>
             </div>
 
-            {/* Upload Verso */}
-            <div className="space-y-1.5 pt-1 border-t border-[var(--bd)]">
+            {/* Upload Verso (Múltiplas Artes) */}
+            <div className="space-y-2 pt-2 border-t border-[var(--bd)]">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-white flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-indigo-400" />
-                  Arte do Verso (Opcional)
+                  Artes do Verso ({uploadedFilesVerso.length} - Opcional)
                 </span>
-                {uploadedFileVerso && (
+                {uploadedFilesVerso.length > 0 && (
                   <button
-                    onClick={() => removeUploadedFile('verso')}
+                    onClick={() => {
+                      setUploadedFilesVerso([]);
+                      setArtworkImgsVerso([]);
+                      if (fileInputVersoRef.current) fileInputVersoRef.current.value = '';
+                    }}
                     className="text-[10px] text-rose-400 hover:text-rose-300"
                   >
-                    Remover
+                    Remover todas
                   </button>
                 )}
               </div>
 
-              {uploadedFileVerso ? (
-                <div className="p-3 rounded-xl bg-[#001b4a]/70 border border-indigo-500/50 flex items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {uploadedFileVerso.kind === 'pdf' ? (
-                      <FileText className="w-4 h-4 text-rose-400 shrink-0" />
-                    ) : (
-                      <FileImage className="w-4 h-4 text-indigo-400 shrink-0" />
-                    )}
-                    <span className="font-medium text-white truncate max-w-[190px]">
-                      {uploadedFileVerso.name}
-                    </span>
-                    <span className="text-[10px] uppercase font-bold text-emerald-400 shrink-0">
-                      {uploadedFileVerso.format || uploadedFileVerso.kind}
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => setActivePreviewSide('verso')}
-                    className={`px-2 py-1 rounded-lg text-[10px] font-bold ${
-                      activePreviewSide === 'verso' ? 'bg-[#0067f4] text-white' : 'bg-[var(--sf3)] text-[var(--mt)] hover:text-white'
-                    }`}
-                  >
-                    Ver
-                  </button>
-                </div>
-              ) : (
-                <div
-                  onClick={() => fileInputVersoRef.current?.click()}
-                  className="border border-dashed border-[var(--bd)] hover:border-indigo-400 bg-[#0B1930]/60 rounded-xl p-3 text-center cursor-pointer transition-all hover:bg-[#001b4a]/30"
-                >
-                  <input
-                    type="file"
-                    ref={fileInputVersoRef}
-                    accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tiff,.tif,application/pdf,image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      if (e.target.files) handleFileUpload(e.target.files, 'verso');
-                      e.target.value = '';
-                    }}
-                  />
-                  <div className="flex items-center justify-center gap-2 text-xs text-[var(--mt)] hover:text-white">
-                    <Upload className="w-4 h-4 text-indigo-400" />
-                    <span className="font-semibold text-white">Carregar Arte do Verso (se houver)</span>
-                  </div>
+              {uploadedFilesVerso.length > 0 && (
+                <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                  {uploadedFilesVerso.map((file, idx) => (
+                    <div key={file.id + idx} className="p-2.5 rounded-xl bg-[#001b4a]/70 border border-indigo-500/50 flex items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {file.kind === 'pdf' ? (
+                          <FileText className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                        ) : (
+                          <FileImage className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                        )}
+                        <span className="font-medium text-white truncate max-w-[150px]">
+                          {idx + 1}. {file.name}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          onClick={() => setActivePreviewSide('verso')}
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            activePreviewSide === 'verso' ? 'bg-[#0067f4] text-white' : 'bg-[var(--sf3)] text-[var(--mt)] hover:text-white'
+                          }`}
+                        >
+                          Ver
+                        </button>
+                        <button
+                          onClick={() => removeUploadedFileIndex('verso', idx)}
+                          className="text-rose-400 hover:text-rose-300 p-1 cursor-pointer"
+                          title="Remover esta arte"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
+
+              <div
+                onClick={() => fileInputVersoRef.current?.click()}
+                className="border border-dashed border-[var(--bd)] hover:border-indigo-400 bg-[#0B1930]/60 rounded-xl p-3 text-center cursor-pointer transition-all hover:bg-[#001b4a]/30"
+              >
+                <input
+                  type="file"
+                  multiple
+                  ref={fileInputVersoRef}
+                  accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.tiff,.tif,application/pdf,image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files) handleFileUpload(e.target.files, 'verso');
+                    e.target.value = '';
+                  }}
+                />
+                <div className="flex items-center justify-center gap-2 text-xs text-[var(--mt)] hover:text-white">
+                  <Upload className="w-4 h-4 text-indigo-400" />
+                  <span className="font-semibold text-white">
+                    {uploadedFilesVerso.length > 0 ? 'Adicionar mais Versos...' : 'Carregar Arte(s) do Verso (várias permitidas)'}
+                  </span>
+                </div>
+              </div>
             </div>
 
             {uploadError && (
@@ -967,7 +1012,7 @@ export const TemplateGenerator: React.FC = () => {
                         : 'text-[var(--mt)] hover:text-white'
                     }`}
                   >
-                    Frente {uploadedFileFront ? '✓' : ''}
+                    Frente {uploadedFilesFront.length > 0 ? '✓' : ''}
                   </button>
                   <button
                     onClick={() => setActivePreviewSide('verso')}
@@ -977,7 +1022,7 @@ export const TemplateGenerator: React.FC = () => {
                         : 'text-[var(--mt)] hover:text-white'
                     }`}
                   >
-                    Verso {uploadedFileVerso ? '✓' : ''}
+                    Verso {uploadedFilesVerso.length > 0 ? '✓' : ''}
                   </button>
                 </div>
               </div>
@@ -1223,7 +1268,7 @@ export const TemplateGenerator: React.FC = () => {
                       <p className="text-sm font-bold text-emerald-400 mt-0.5">
                         {estimatedSheetsNeeded} folha(s) {sheetFormat}
                       </p>
-                      {uploadedFileVerso && (
+                      {uploadedFilesVerso.length > 0 && (
                         <p className="text-[9px] text-[#8b93a4]">
                           {estimatedSheetsNeeded * 2} páginas (Frente e Verso)
                         </p>
@@ -1239,7 +1284,7 @@ export const TemplateGenerator: React.FC = () => {
                   <span className="w-2 h-2 rounded-full bg-[#0067f4]" />
                   <span className="text-white font-medium">
                     Montagem: <strong>{sheetCols} colunas × {sheetRows} linhas</strong> ({sheetTotalPoses} poses por folha {isRotatedBest ? '• giro 90°' : '• sem giro'})
-                    {uploadedFileVerso ? ' • Duplex (Frente & Verso Casados)' : ''}
+                    {uploadedFilesVerso.length > 0 ? ' • Duplex (Frente & Verso Casados)' : ''}
                   </span>
                 </div>
                 <div className="text-[11px] text-[#8b93a4]">
@@ -1273,7 +1318,7 @@ export const TemplateGenerator: React.FC = () => {
                   className="py-3 px-4 rounded-xl bg-[var(--sf2)] hover:bg-[var(--sf3)] border border-[var(--bd)] text-[var(--tx)] text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <Download className="w-4 h-4 text-sky-400" />
-                  <span>Baixar 1 Peça {uploadedFileVerso ? '(Frente & Verso)' : ''}</span>
+                  <span>Baixar 1 Peça {uploadedFilesVerso.length > 0 ? '(Frente & Verso)' : ''}</span>
                 </button>
               </div>
 
@@ -1391,10 +1436,10 @@ export const TemplateGenerator: React.FC = () => {
           setPendingPdfTarget(null);
         }}
         onConfirm={handleConfirmPdfPage}
-        title={`Escolher Página do PDF para ${pendingPdfTarget === 'frente' ? 'Frente' : 'Verso'}`}
-        subtitle="Confira todas as miniaturas do arquivo e selecione qual página deseja montar."
-        confirmLabel={`Usar na ${pendingPdfTarget === 'frente' ? 'Frente' : 'Verso'}`}
-        mode="single"
+        title={`Selecionar Páginas do PDF para ${pendingPdfTarget === 'frente' ? 'Frente' : 'Verso'}`}
+        subtitle="Selecione uma ou várias páginas do PDF para adicionar às artes de impressão."
+        confirmLabel={`Adicionar Páginas Selecionadas`}
+        mode="multiple"
       />
     </div>
   );
