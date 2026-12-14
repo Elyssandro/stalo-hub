@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import { AuthProvider } from './context/AuthContext';
 import { HubProvider, useHub } from './context/HubContext';
+import { ChristmasProvider } from './components/christmas/ChristmasContext';
+import { ChristmasSnow } from './components/christmas/ChristmasSnow';
+import { ChristmasLights } from './components/christmas/ChristmasLights';
+import { SantaSleigh } from './components/christmas/SantaSleigh';
+import { ChristmasAudio } from './components/christmas/ChristmasAudio';
+import { ChristmasSettingsPanel } from './components/christmas/ChristmasSettingsPanel';
 import { HubSidebar } from './components/hub/HubSidebar';
 import { HubHeader } from './components/hub/HubHeader';
 import { HubHome } from './components/hub/HubHome';
@@ -60,7 +66,13 @@ function HubShell() {
   };
 
   return (
-    <div className="min-h-screen hub-canvas-bg text-[var(--tx)] p-0 sm:p-3 lg:p-5 flex flex-col transition-colors duration-200">
+    <div className="min-h-screen hub-canvas-bg text-[var(--tx)] p-0 sm:p-3 lg:p-5 flex flex-col transition-colors duration-200 relative">
+      <ChristmasSnow />
+      <ChristmasLights />
+      <SantaSleigh />
+      <ChristmasAudio />
+      <ChristmasSettingsPanel />
+
       <div className="flex-1 w-full max-w-[1440px] mx-auto bg-white dark:bg-[#121E36] sm:rounded-[30px] lg:rounded-[34px] border border-white/80 dark:border-[#24385D]/80 hub-shell-shadow flex flex-col md:flex-row relative">
         <HubSidebar
           mobileOpen={mobileMenuOpen}
@@ -86,8 +98,11 @@ export default function App() {
   return (
     <AuthProvider>
       <HubProvider>
-        <HubShell />
+        <ChristmasProvider>
+          <HubShell />
+        </ChristmasProvider>
       </HubProvider>
     </AuthProvider>
   );
 }
+
