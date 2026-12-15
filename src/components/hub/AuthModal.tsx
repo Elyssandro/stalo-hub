@@ -18,7 +18,7 @@ export const AuthModal: React.FC = () => {
     openAuthModal,
     closeAuthModal,
     loginWithEmail,
-    loginWithGoogle,
+    resetPassword,
     registerWithEmail,
     usageStats,
     userTier,
@@ -34,6 +34,7 @@ export const AuthModal: React.FC = () => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  React.useEffect(()=>{setTab(authModalMode==='register'?'register':'login');setPassword('');setError('')},[isAuthModalOpen,authModalMode]);
   if (!isAuthModalOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -43,7 +44,7 @@ export const AuthModal: React.FC = () => {
 
     try {
       if (authModalMode === 'limit_reached' || tab === 'login') {
-        const res = await loginWithEmail(email || 'operador@stalohub.com', password || '123456');
+        const res = await loginWithEmail(email.trim(), password);
         if (!res.success) {
           setError(res.error || 'Erro ao entrar.');
         }
@@ -53,7 +54,7 @@ export const AuthModal: React.FC = () => {
           setLoading(false);
           return;
         }
-        const res = await registerWithEmail(name, email || 'novo@stalohub.com', password || '123456', role);
+        const res = await registerWithEmail(name, email.trim(), password, role);
         if (!res.success) {
           setError(res.error || 'Erro ao cadastrar.');
         }
@@ -65,17 +66,7 @@ export const AuthModal: React.FC = () => {
     }
   };
 
-  const handleGoogle = async () => {
-    setError('');
-    setLoading(true);
-    try {
-      await loginWithGoogle();
-    } catch (e: any) {
-      setError(e.message || 'Erro no Google Login.');
-    } finally {
-      setLoading(false);
-    }
-  };
+
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -226,7 +217,7 @@ export const AuthModal: React.FC = () => {
                 <div className="relative flex items-center">
                   <Lock className="absolute left-3.5 w-4 h-4 text-[#7E92AA]" />
                   <input
-                    type="password"
+                    type="password" minLength={8}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -251,32 +242,7 @@ export const AuthModal: React.FC = () => {
               <div className="flex-grow border-t border-gray-200 dark:border-gray-800" />
             </div>
 
-            <button
-              type="button"
-              onClick={handleGoogle}
-              disabled={loading}
-              className="w-full py-3 rounded-xl bg-[#F4F9FC] dark:bg-[#192948] border border-[#DCEEF7] dark:border-[#273B61] text-[#10203A] dark:text-white font-bold text-xs hover:bg-[#EAE1FF]/40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24">
-                <path
-                  fill="#4285F4"
-                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.19v3.15C3.2 21.32 7.28 24 12 24z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.19C.43 8.1 0 9.98 0 12s.43 3.9 1.19 5.42l4.09-3.15z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.28 0 3.2 2.68 1.19 6.58l4.09 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
-                />
-              </svg>
-              <span>Continuar com Google</span>
-            </button>
+            <button type="button" className="text-sm text-[#9270E8] w-full" onClick={async()=>{if(!email.trim())return setError('Preencha seu e-mail acima.');const r=await resetPassword(email.trim());setError(r.success?'Confira sua caixa de entrada para redefinir a senha.':r.error||'Não foi possível enviar.')}}>Esqueci minha senha</button>
           </div>
         )}
       </div>
