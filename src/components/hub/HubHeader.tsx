@@ -260,7 +260,7 @@ export const HubHeader: React.FC<HubHeaderProps> = ({ onOpenMobileMenu }) => {
                   <span>Histórico de Operações</span>
                 </button>
 
-                {(userTier === 'admin' || currentUser.email === 'admin@stalohub.com') && (
+                {(userTier === 'admin') && (
                   <button
                     type="button"
                     onClick={() => {
