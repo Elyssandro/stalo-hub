@@ -29,7 +29,7 @@ export const AdminDashboardView: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
 
   // Check admin permission
-  const isAdmin = userTier === 'admin' || currentUser?.email === 'admin@stalohub.com';
+  const isAdmin = userTier === 'admin';
 
   if (!isAdmin) {
     return (
@@ -186,7 +186,7 @@ export const AdminDashboardView: React.FC = () => {
                       <td className="py-3 text-right">
                         <button
                           type="button"
-                          onClick={() => deleteUserAdmin(u.id)}
+                          disabled title='Exclusão disponível somente no Supabase'
                           className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
                           title="Excluir usuário"
                         >
