@@ -79,9 +79,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title="Ir para o início"
             >
               <StaloLogo className="w-40" />
-              <div className="mt-1 flex items-center gap-1.5 text-[10px] font-bold text-amber-400 bg-amber-950/40 px-2 py-0.5 rounded-md border border-amber-500/30 w-fit">
-                <span>🎄 Edição Natalina</span>
-              </div>
             </button>
 
             <div className="flex items-center gap-1.5">

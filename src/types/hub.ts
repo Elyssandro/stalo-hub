@@ -13,9 +13,7 @@ export type HubSectionId =
   | 'favoritos'
   | 'historico'
   | 'configuracoes'
-  | 'admin'
   | 'sobre';
-
 
 export type HubCategoryId =
   | 'estudios'
