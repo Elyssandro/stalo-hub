@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { UserRole } from '../../types';
@@ -40,6 +41,10 @@ export const AuthModal: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if(loading)return;
+    if(tab==='register'&&!name.trim())return setError('Preencha seu nome completo.');
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))return setError('Informe um e-mail válido.');
+    if(!password || (tab==='register'&&password.length<8))return setError(tab==='register'?'Use pelo menos 8 caracteres na senha.':'Digite sua senha.');
     setLoading(true);
 
     try {
@@ -68,11 +73,11 @@ export const AuthModal: React.FC = () => {
 
 
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-[#121E36] text-[var(--tx)] border border-[#DCEEF7] dark:border-[#2A4068] rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 relative overflow-hidden animate-in fade-in zoom-in duration-200">
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label="Acesso ao STALO HUB" className="fixed inset-0 z-[10000] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-white dark:bg-[#121E36] text-[var(--tx)] border border-[#DCEEF7] dark:border-[#2A4068] rounded-3xl shadow-2xl max-w-md w-full p-6 sm:p-8 relative max-h-[92dvh] overflow-y-auto overscroll-contain animate-in fade-in zoom-in duration-200">
         <button
-          onClick={closeAuthModal}
+          aria-label="Fechar" onClick={closeAuthModal}
           className="absolute top-5 right-5 text-gray-400 hover:text-gray-600 dark:hover:text-white p-1 rounded-lg cursor-pointer"
         >
           <X className="w-5 h-5" />
@@ -126,7 +131,7 @@ export const AuthModal: React.FC = () => {
             <div className="grid grid-cols-2 p-1 rounded-xl bg-[#F4F9FC] dark:bg-[#192948]">
               <button
                 type="button"
-                onClick={() => setTab('login')}
+                onClick={() => {setTab('login');setError('')}}
                 className={`py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   tab === 'login'
                     ? 'bg-white dark:bg-[#121E36] text-[#9270E8] shadow-xs'
@@ -137,7 +142,7 @@ export const AuthModal: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setTab('register')}
+                onClick={() => {setTab('register');setError('')}}
                 className={`py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                   tab === 'register'
                     ? 'bg-white dark:bg-[#121E36] text-[#9270E8] shadow-xs'
@@ -148,13 +153,9 @@ export const AuthModal: React.FC = () => {
               </button>
             </div>
 
-            {error && (
-              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-600 dark:text-red-300">
-                {error}
-              </div>
-            )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+
+            <form noValidate onSubmit={handleSubmit} className="space-y-4">
               {tab === 'register' && (
                 <>
                   <div>
@@ -217,7 +218,7 @@ export const AuthModal: React.FC = () => {
                 <div className="relative flex items-center">
                   <Lock className="absolute left-3.5 w-4 h-4 text-[#7E92AA]" />
                   <input
-                    type="password" minLength={8}
+                    type="password" autoComplete={tab==='register'?'new-password':'current-password'}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -227,6 +228,8 @@ export const AuthModal: React.FC = () => {
                 </div>
               </div>
 
+              {tab==='register'&&<p className="text-xs text-slate-500 dark:text-slate-300">Use pelo menos 8 caracteres na senha.</p>}
+              {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
               <button
                 type="submit"
                 disabled={loading}
@@ -236,16 +239,16 @@ export const AuthModal: React.FC = () => {
               </button>
             </form>
 
-            <div className="relative flex py-2 items-center">
+            {tab==='login'&&<><div className="relative flex py-2 items-center">
               <div className="flex-grow border-t border-gray-200 dark:border-gray-800" />
               <span className="flex-shrink mx-4 text-xs text-gray-400 uppercase">ou</span>
               <div className="flex-grow border-t border-gray-200 dark:border-gray-800" />
             </div>
 
-            <button type="button" className="text-sm text-[#9270E8] w-full" onClick={async()=>{if(!email.trim())return setError('Preencha seu e-mail acima.');const r=await resetPassword(email.trim());setError(r.success?'Confira sua caixa de entrada para redefinir a senha.':r.error||'Não foi possível enviar.')}}>Esqueci minha senha</button>
+            <button type="button" className="text-sm text-[#9270E8] w-full" onClick={async()=>{if(!email.trim())return setError('Preencha seu e-mail acima.');const r=await resetPassword(email.trim());setError(r.success?'Confira sua caixa de entrada para redefinir a senha.':r.error||'Não foi possível enviar.')}}>Esqueci minha senha</button></>}
           </div>
         )}
       </div>
-    </div>
+    </div>, document.body
   );
 };
