@@ -129,21 +129,76 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   // Current User (null = visitor)
-  const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
-    try {
-      const saved = localStorage.getItem('stalo_current_user');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return null; // default to visitor
+  const api = import.meta.env.VITE_SUPABASE_URL;
+  const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+  const sessionKey='stalo-hub-session';
+  const [currentUser,setCurrentUser]=useState<UserAccount|null>(null);
+  const [userTier,setUserTier]=useState<UserTier>('visitor');
+  const [allUsers,setAllUsers]=useState<UserAccount[]>([]);
+  const [toolConfigs,setToolConfigs]=useState<Record<string,ToolConfigEntry>>({});
+  const [activityLogs,setActivityLogs]=useState<ActivityLogEntry[]>([]);
+  const [recovery,setRecovery]=useState('');
+  const token=React.useRef('');
+  const request=async(path:string,data?:any,bearer='',method=data?'POST':'GET')=>{
+    if(!api||!key)throw Error('Serviço indisponível.');
+    const res=await fetch(api+path,{method,headers:{apikey:key,'Content-Type':'application/json',...(bearer?{Authorization:'Bearer '+bearer}:{})},body:data?JSON.stringify(data):undefined});
+    const json=await res.json().catch(()=>null);
+    if(!res.ok)throw Error(json?.msg||json?.message||'Falha na conexão');
+    return json;
+  };
+  const account=(p:any)=>({...p,avatarColor:p.avatar_color,emailVerified:p.email_verified,createdAt:p.created_at,isBlocked:p.is_blocked});
+  const logout=async()=>{
+    const old=token.current;
+    token.current='';localStorage.removeItem(sessionKey);
+    setCurrentUser(null);setUserTier('visitor');setAllUsers([]);setActivityLogs([]);
+    if(old)await request('/auth/v1/logout?scope=local',{},old).catch(()=>{});
+  };
+  const activate=async(s:any)=>{
+    const jwt=s.access_token;
+    const u=await request('/auth/v1/user',undefined,jwt);
+    const [p]=await request('/rest/v1/profiles?id=eq.'+u.id,undefined,jwt);
+    if(!p||p.is_blocked||!p.email_verified)throw Error('Conta indisponível ou pendente de confirmação.');
+    token.current=jwt;
+    localStorage.setItem(sessionKey,JSON.stringify(s));
+    setCurrentUser(account(p));setUserTier(p.tier);setIsAuthModalOpen(false);
+    if(p.tier==='admin'){
+      const users=await request('/rest/v1/profiles?order=created_at.desc',undefined,jwt);
+      if(token.current===jwt)setAllUsers(users.map(account));
+    }
+    const logs=await request('/rest/v1/activity_logs?order=created_at.desc&limit=100',undefined,jwt);
+    if(token.current===jwt)setActivityLogs(logs.map((l:any)=>({id:l.id,userId:l.user_id,userName:'Usuário',toolId:l.tool_id,toolName:l.tool_name,filesCount:l.files_count,status:l.status,timestamp:l.created_at})));
+  };
+  useEffect(()=>{
+    const hash=new URLSearchParams(location.hash.slice(1));
+    if(hash.has('access_token')){
+      history.replaceState(null,'',location.pathname);
+      if(hash.get('type')==='recovery'){setRecovery(hash.get('access_token')!);return;}
+      alert('E-mail confirmado. Entre com sua senha.');openAuthModal('login');
+    }
+    const restore=async()=>{
+      const saved=JSON.parse(localStorage.getItem(sessionKey)||'null');
+      if(!saved)return;
+      if(saved.expires_at*1000<Date.now()+90000){
+        const fresh=await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:saved.refresh_token});
+        if(localStorage.getItem(sessionKey))await activate(fresh);
+      }else if(!token.current)await activate(saved);
+    };
+    const tick=()=>restore().catch(()=>logout());
+    tick();const interval=setInterval(tick,60000);return ()=>clearInterval(interval);
+  },[]);
+  const authAction=async(fn:()=>Promise<void>)=>{
+    try{await fn();return {success:true}}catch(e:any){return {success:false,error:e.message==='Invalid login credentials'?'E-mail ou senha incorretos.':e.message}}
+  };
+  const loginWithEmail=(email:string,password:string)=>authAction(async()=>activate(await request('/auth/v1/token?grant_type=password',{email,password})));
+  const registerWithEmail=(name:string,email:string,password:string,role:UserRole)=>authAction(async()=>{
+    if(!name.trim()||password.length<8)throw Error('Informe seu nome e uma senha de pelo menos 8 caracteres.');
+    const s=await request('/auth/v1/signup',{email,password,data:{name,role}});
+    if(s.access_token)await activate(s);
+    else{alert('Verifique seu e-mail para confirmar o cadastro.');openAuthModal('login');}
   });
-
-  const [userTier, setUserTier] = useState<UserTier>(() => {
-    try {
-      const saved = localStorage.getItem('stalo_user_tier');
-      if (saved) return saved as UserTier;
-    } catch {}
-    return currentUser ? 'free' : 'visitor';
-  });
+  const resetPassword=(email:string)=>authAction(async()=>{await request('/auth/v1/recover',{email})});
+  const loginWithGoogle=async()=>({success:false,error:'Google indisponível.'});
+  const resendVerificationEmail=async()=>({success:false,error:'Confira seu e-mail.'});
 
   // Auth Modal State
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -159,61 +214,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const [usageStats, setUsageStats] = useState<UsageStats>(() => {
-    const today = getTodayKey();
-    try {
-      const stored = localStorage.getItem(`stalo_usage_${today}`);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        const tier = currentUser ? userTier : 'visitor';
-        const limits = tier === 'visitor' ? { maxOps: 5, maxFiles: 3, maxSize: 25 } : tier === 'free' ? { maxOps: 30, maxFiles: 20, maxSize: 100 } : { maxOps: 9999, maxFiles: 50, maxSize: 500 };
-        return {
-          operationsToday: parsed.operationsToday || 0,
-          maxOperations: limits.maxOps,
-          maxFiles: limits.maxFiles,
-          maxFileSizeMb: limits.maxSize,
-        };
-      }
-    } catch {}
-
-    const tier = currentUser ? userTier : 'visitor';
-    const limits = tier === 'visitor' ? { maxOps: 5, maxFiles: 3, maxSize: 25 } : tier === 'free' ? { maxOps: 30, maxFiles: 20, maxSize: 100 } : { maxOps: 9999, maxFiles: 50, maxSize: 500 };
-    return {
-      operationsToday: 0,
-      maxOperations: limits.maxOps,
-      maxFiles: limits.maxFiles,
-      maxFileSizeMb: limits.maxSize,
-    };
-  });
-
-  // All registered users list (mock database for testing)
-  const [allUsers, setAllUsers] = useState<UserAccount[]>(() => {
-    try {
-      const saved = localStorage.getItem('stalo_all_users');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return [
-      { id: 'usr_admin', name: 'Administrador Stalo', email: 'admin@stalohub.com', role: 'Gerente de Produção', avatarColor: '#C41E3A', emailVerified: true, createdAt: new Date().toISOString() },
-      { id: 'usr_free', name: 'Operador Gráfico', email: 'operador@stalohub.com', role: 'Pré-Impressão / CTP', avatarColor: '#9270E8', emailVerified: true, createdAt: new Date().toISOString() },
-    ];
-  });
-
-  const [toolConfigs, setToolConfigs] = useState<Record<string, ToolConfigEntry>>(() => {
-    try {
-      const saved = localStorage.getItem('stalo_tool_configs');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return DEFAULT_TOOL_CONFIGS;
-  });
-
-  const [activityLogs, setActivityLogs] = useState<ActivityLogEntry[]>(() => {
-    try {
-      const saved = localStorage.getItem('stalo_activity_logs');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return [];
-  });
-
+  const [usageStats,setUsageStats]=useState<UsageStats>({operationsToday:0,maxOperations:5,maxFiles:3,maxFileSizeMb:25});
+  const [day,setDay]=useState(getTodayKey);
+  useEffect(()=>{const id=setInterval(()=>setDay(getTodayKey()),15000);return ()=>clearInterval(id)},[]);
+  const usageKey='hub_count_'+(currentUser?.id||'visitor')+'_'+day;
+  useEffect(()=>{
+    setUsageStats(prev=>({...prev,operationsToday:Number(localStorage.getItem(usageKey)||0)}));
+    if(currentUser&&token.current){
+      const start=encodeURIComponent(day+'T00:00:00-03:00');
+      const active=token.current;
+      request('/rest/v1/activity_logs?select=id&user_id=eq.'+currentUser.id+'&created_at=gte.'+start,undefined,active).then(rows=>{
+        if(active===token.current)setUsageStats(prev=>({...prev,operationsToday:Math.max(prev.operationsToday,rows.length)}))
+      }).catch(()=>{});
+    }
+  },[usageKey]);
   const [savedData, setSavedData] = useState<UserSavedData>(() => {
     try {
       const raw = localStorage.getItem('stalo_saved_data');
@@ -223,17 +237,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   });
 
   // Sync effect for currentUser / userTier changes
-  useEffect(() => {
-    try {
-      if (currentUser) {
-        localStorage.setItem('stalo_current_user', JSON.stringify(currentUser));
-        localStorage.setItem('stalo_user_tier', userTier);
-      } else {
-        localStorage.removeItem('stalo_current_user');
-        localStorage.setItem('stalo_user_tier', 'visitor');
-      }
-    } catch {}
-
+  useEffect(()=>{
     const limits = userTier === 'visitor' ? { maxOps: 5, maxFiles: 3, maxSize: 25 } : userTier === 'free' ? { maxOps: 30, maxFiles: 20, maxSize: 100 } : { maxOps: 9999, maxFiles: 50, maxSize: 500 };
     setUsageStats(prev => ({
       ...prev,
@@ -242,24 +246,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       maxFileSizeMb: limits.maxSize,
     }));
   }, [currentUser, userTier]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('stalo_all_users', JSON.stringify(allUsers));
-    } catch {}
-  }, [allUsers]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('stalo_tool_configs', JSON.stringify(toolConfigs));
-    } catch {}
-  }, [toolConfigs]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('stalo_activity_logs', JSON.stringify(activityLogs));
-    } catch {}
-  }, [activityLogs]);
 
   useEffect(() => {
     try {
@@ -313,11 +299,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const recordOperation = (toolId: string, toolName: string, filesCount: number) => {
-    const today = getTodayKey();
+    if(token.current&&currentUser)request('/rest/v1/activity_logs',{user_id:currentUser.id,tool_id:toolId,tool_name:toolName,files_count:filesCount,status:'sucesso'},token.current).catch(()=>{});
     setUsageStats(prev => {
       const next = { ...prev, operationsToday: prev.operationsToday + 1 };
       try {
-        localStorage.setItem(`stalo_usage_${today}`, JSON.stringify(next));
+        localStorage.setItem(usageKey,String(next.operationsToday));
       } catch {}
       return next;
     });
@@ -336,73 +322,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Auth Operations
-  const loginWithEmail = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
-    const found = allUsers.find(u => u.email.toLowerCase() === email.toLowerCase());
-    if (!found) {
-      return { success: false, error: 'E-mail não cadastrado.' };
-    }
-    setCurrentUser(found);
-    if (found.email === 'admin@stalohub.com') {
-      setUserTier('admin');
-    } else {
-      setUserTier('free');
-    }
-    setIsAuthModalOpen(false);
-    return { success: true };
-  };
-
-  const loginWithGoogle = async (): Promise<{ success: boolean; error?: string }> => {
-    const googleUser: UserAccount = {
-      id: `google_${Date.now()}`,
-      name: 'Usuário Google',
-      email: 'usuario.google@gmail.com',
-      role: 'Designer Gráfico',
-      avatarColor: '#57B8DC',
-      emailVerified: true,
-      createdAt: new Date().toISOString(),
-    };
-    if (!allUsers.some(u => u.email === googleUser.email)) {
-      setAllUsers(prev => [googleUser, ...prev]);
-    }
-    setCurrentUser(googleUser);
-    setUserTier('free');
-    setIsAuthModalOpen(false);
-    return { success: true };
-  };
-
-  const registerWithEmail = async (name: string, email: string, password: string, role: UserRole): Promise<{ success: boolean; error?: string }> => {
-    if (allUsers.some(u => u.email.toLowerCase() === email.toLowerCase())) {
-      return { success: false, error: 'Este e-mail já está cadastrado.' };
-    }
-    const newUser: UserAccount = {
-      id: `usr_${Date.now()}`,
-      name,
-      email,
-      role,
-      avatarColor: '#9270E8',
-      emailVerified: false,
-      createdAt: new Date().toISOString(),
-    };
-    setAllUsers(prev => [newUser, ...prev]);
-    setCurrentUser(newUser);
-    setUserTier('free');
-    setIsAuthModalOpen(false);
-    return { success: true };
-  };
-
-  const resetPassword = async (email: string): Promise<{ success: boolean; error?: string }> => {
-    return { success: true };
-  };
-
-  const resendVerificationEmail = async (): Promise<{ success: boolean; error?: string }> => {
-    return { success: true };
-  };
-
-  const logout = async () => {
-    setCurrentUser(null);
-    setUserTier('visitor');
-  };
-
   const updateUserRole = async (role: UserRole) => {
     if (!currentUser) return;
     const updated = { ...currentUser, role };
@@ -425,24 +344,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }));
   };
 
-  const updateUserTierAdmin = (userId: string, tier: UserTier) => {
-    if (userId === currentUser?.id) {
-      setUserTier(tier);
-    }
-  };
-
-  const toggleBlockUserAdmin = (userId: string) => {
-    // Toggle block status
-  };
-
-  const deleteUserAdmin = (userId: string) => {
-    if (allUsers.filter(u => u.email === 'admin@stalohub.com').length <= 1 && userId === 'usr_admin') {
-      return; // prevent removing last admin
-    }
-    setAllUsers(prev => prev.filter(u => u.id !== userId));
-  };
-
-  // Data helpers
+  const updateUserTierAdmin=()=>{};
+  const toggleBlockUserAdmin=()=>{};
+  const deleteUserAdmin=()=>{};
   const saveImpositionProject = async (project: Omit<SavedImpositionProject, 'id' | 'createdAt'>) => {
     const newItem: SavedImpositionProject = { ...project, id: `proj_${Date.now()}`, createdAt: new Date().toISOString() };
     setSavedData(prev => ({ ...prev, impositionProjects: [newItem, ...prev.impositionProjects] }));
@@ -528,13 +432,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         removeSavedItem,
         exportBackupJson,
         importBackupJson,
-        login: (email, pwd) => loginWithEmail(email, pwd || '123456'),
-        register: (name, email, role) => registerWithEmail(name, email, '123456', role),
+        login: (email, pwd) => loginWithEmail(email, pwd || ''),
+        register: (name, email, role, pwd) => registerWithEmail(name, email, pwd || '', role),
         switchUser: () => {},
         users: allUsers,
       }}
     >
-      {children}
+      {recovery && <div className="fixed inset-0 z-[9999] grid place-items-center bg-black/70"><form className="bg-white text-slate-900 p-8 rounded-xl grid gap-4" onSubmit={async e=>{e.preventDefault();const password=new FormData(e.currentTarget).get('password');try{await request('/auth/v1/user',{password},recovery,'PUT');setRecovery('');await logout();openAuthModal('login')}catch{alert('Confira a senha ou solicite um novo link.')}}}><strong>Redefinir senha</strong><input className="border rounded p-2" type="password" minLength={8} name="password" required placeholder="Mínimo de 8 caracteres"/><button>Salvar nova senha</button><button type="button" onClick={()=>setRecovery('')}>Cancelar</button></form></div>}{children}
     </AuthContext.Provider>
   );
 };
