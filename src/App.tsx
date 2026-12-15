@@ -9,9 +9,13 @@ import { HubToolWorkspace } from './components/hub/HubToolWorkspace';
 import { HubFavoritesView } from './components/hub/HubFavoritesView';
 import { HubHistoryView } from './components/hub/HubHistoryView';
 import { HubSettingsView } from './components/hub/HubSettingsView';
+import { AdminDashboardView } from './components/admin/AdminDashboardView';
 import { HubAboutView } from './components/hub/HubAboutView';
 import { OfflineBanner, PWAUpdateToast } from './components/PWAStatusBanners';
 import { HubCategoryId } from './types/hub';
+
+
+
 
 const CATEGORY_SECTIONS: HubCategoryId[] = [
   'estudios',
@@ -54,6 +58,10 @@ function HubShell() {
 
     if (activeSection === 'configuracoes') {
       return <HubSettingsView />;
+    }
+
+    if (activeSection === 'admin') {
+      return <AdminDashboardView />;
     }
 
     return <HubAboutView />;
