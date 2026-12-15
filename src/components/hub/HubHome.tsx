@@ -20,6 +20,8 @@ import { useHub } from '../../context/HubContext';
 import { HubIcon } from './HubIcon';
 import { SideStudioIllustration, WelcomeStudioIllustration } from './HubIllustrations';
 
+
+
 type RightPanelTab = 'recentes' | 'favoritos' | 'saidas';
 
 function formatRelativeTime(iso: string): string {
@@ -233,6 +235,8 @@ export const HubHome: React.FC = () => {
       <div className="flex-1 min-w-0 space-y-5">
         {/* 1. Welcome Hero Banner Card */}
         <section className="rounded-[24px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hub-card-shadow px-5 py-5 sm:px-7 sm:py-6 relative overflow-hidden">
+
+
           {/* Decorative Right Curved Arc mirroring reference */}
           <svg
             viewBox="0 0 180 180"
