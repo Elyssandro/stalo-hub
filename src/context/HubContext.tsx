@@ -88,7 +88,7 @@ const LEGACY_VIEW_TO_TOOL_ID: Record<string, string> = {
 };
 
 export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { setThemeMode } = useAuth();
+  const { setThemeMode, recordOperation, checkOperationLimit, usageStats, userTier } = useAuth();
   const initialSync = useMemo<PersistedHubState>(() => loadInitialHubStateSync(), []);
 
   const [activeSection, setActiveSection] = useState<HubSectionId>('inicio');
@@ -215,6 +215,7 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ) => {
       const tool = getToolById(toolId);
       if (!tool) return;
+      if (status === 'sucesso') recordOperation(tool.id,tool.name,Math.max(0,filesCount));
       if (!settings.saveHistory) return;
 
       const entry: HubHistoryEntry = {
@@ -239,9 +240,26 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
       refreshStorageStats();
     },
-    [settings.saveHistory, refreshStorageStats]
+    [settings.saveHistory, refreshStorageStats, recordOperation]
   );
 
+  useEffect(()=>{
+    if(!activeTool)return;
+    if(!checkOperationLimit(0).allowed){setActiveTool(null);window.location.hash='';return;}
+    const validate=(event:Event)=>{
+      const target=event.target;
+      const list=event instanceof DragEvent ? event.dataTransfer?.files : target instanceof HTMLInputElement ? target.files : null;
+      if(!list?.length)return;
+      const result=checkOperationLimit(list.length,Array.from(list).reduce((m,file)=>Math.max(m,file.size),0));
+      if(!result.allowed){
+        event.preventDefault();event.stopImmediatePropagation();
+        if(target instanceof HTMLInputElement)target.value='';
+        if(result.reason)window.alert(result.reason);
+      }
+    };
+    window.addEventListener('change',validate,true);window.addEventListener('drop',validate,true);
+    return ()=>{window.removeEventListener('change',validate,true);window.removeEventListener('drop',validate,true)};
+  },[activeTool?.id,userTier,usageStats.maxFiles,usageStats.maxFileSizeMb]);
   const navigateSection = useCallback((section: HubSectionId) => {
     setActiveSection(section);
     setActiveTool(null);
