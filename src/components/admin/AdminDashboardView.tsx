@@ -29,7 +29,7 @@ export const AdminDashboardView: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
 
   // Check admin permission
-  const isAdmin = userTier === 'admin' || currentUser?.email === 'admin@stalohub.com';
+  const isAdmin = userTier === 'admin';
 
   if (!isAdmin) {
     return (
@@ -159,7 +159,7 @@ export const AdminDashboardView: React.FC = () => {
                     <th className="pb-3 font-bold">Usuário</th>
                     <th className="pb-3 font-bold">Função</th>
                     <th className="pb-3 font-bold">Cadastrado em</th>
-                    <th className="pb-3 font-bold text-right">Ações</th>
+                    <th className="pb-3 font-bold text-right">Acesso</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
@@ -184,14 +184,7 @@ export const AdminDashboardView: React.FC = () => {
                         {new Date(u.createdAt).toLocaleDateString('pt-BR')}
                       </td>
                       <td className="py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => deleteUserAdmin(u.id)}
-                          className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
-                          title="Excluir usuário"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <span>{(u as any).tier==='admin' ? (u.email.toLowerCase()==='elyssandro@stalo.net.br'?'Master principal':'Master') : (u as any).isBlocked?'Bloqueado':'Usuário'}</span>
                       </td>
                     </tr>
                   ))}
