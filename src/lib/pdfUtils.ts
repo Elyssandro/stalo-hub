@@ -915,21 +915,26 @@ export async function generateGabaritoWithArtworkPdf(config: {
 
     const shouldDrawMarks = !pConfig.isVerso || !cutMarksOnlyFront;
     if (shouldDrawMarks) {
+      const bX = bleedX;
+      const bY = bleedY;
+      const bW = bleedW;
+      const bH = bleedH;
+
       // Top-left
-      drawLineOnPage(page, cutX, cutY + cutH + markOffset, cutX, cutY + cutH + markOffset + markLen);
-      drawLineOnPage(page, cutX - markOffset, cutY + cutH, cutX - markOffset - markLen, cutY + cutH);
+      drawLineOnPage(page, cutX, bY + bH + markOffset, cutX, bY + bH + markOffset + markLen);
+      drawLineOnPage(page, bX - markOffset, cutY + cutH, bX - markOffset - markLen, cutY + cutH);
 
       // Top-right
-      drawLineOnPage(page, cutX + cutW, cutY + cutH + markOffset, cutX + cutW, cutY + cutH + markOffset + markLen);
-      drawLineOnPage(page, cutX + cutW + markOffset, cutY + cutH, cutX + cutW + markOffset + markLen, cutY + cutH);
+      drawLineOnPage(page, cutX + cutW, bY + bH + markOffset, cutX + cutW, bY + bH + markOffset + markLen);
+      drawLineOnPage(page, bX + bW + markOffset, cutY + cutH, bX + bW + markOffset + markLen, cutY + cutH);
 
       // Bottom-left
-      drawLineOnPage(page, cutX, cutY - markOffset, cutX, cutY - markOffset - markLen);
-      drawLineOnPage(page, cutX - markOffset, cutY, cutX - markOffset - markLen, cutY);
+      drawLineOnPage(page, cutX, bY - markOffset, cutX, bY - markOffset - markLen);
+      drawLineOnPage(page, bX - markOffset, cutY, bX - markOffset - markLen, cutY);
 
       // Bottom-right
-      drawLineOnPage(page, cutX + cutW, cutY - markOffset, cutX + cutW, cutY - markOffset - markLen);
-      drawLineOnPage(page, cutX + cutW + markOffset, cutY, cutX + cutW + markOffset + markLen, cutY);
+      drawLineOnPage(page, cutX + cutW, bY - markOffset, cutX + cutW, bY - markOffset - markLen);
+      drawLineOnPage(page, bX + bW + markOffset, cutY, bX + bW + markOffset + markLen, cutY);
     }
 
     if (!pConfig.artItem) {

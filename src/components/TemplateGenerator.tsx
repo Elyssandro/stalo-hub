@@ -449,36 +449,41 @@ export const TemplateGenerator: React.FC = () => {
       const mLen = 14;
       const mDist = 4;
 
+      const bX = bleedX;
+      const bY = bleedY;
+      const bW = renderBleedW;
+      const bH = renderBleedH;
+
       // Top-left
       ctx.beginPath();
-      ctx.moveTo(cutX, cutY - mDist);
-      ctx.lineTo(cutX, cutY - mDist - mLen);
-      ctx.moveTo(cutX - mDist, cutY);
-      ctx.lineTo(cutX - mDist - mLen, cutY);
+      ctx.moveTo(cutX, bY - mDist);
+      ctx.lineTo(cutX, bY - mDist - mLen);
+      ctx.moveTo(bX - mDist, cutY);
+      ctx.lineTo(bX - mDist - mLen, cutY);
       ctx.stroke();
 
       // Top-right
       ctx.beginPath();
-      ctx.moveTo(cutX + renderCutW, cutY - mDist);
-      ctx.lineTo(cutX + renderCutW, cutY - mDist - mLen);
-      ctx.moveTo(cutX + renderCutW + mDist, cutY);
-      ctx.lineTo(cutX + renderCutW + mDist + mLen, cutY);
+      ctx.moveTo(cutX + renderCutW, bY - mDist);
+      ctx.lineTo(cutX + renderCutW, bY - mDist - mLen);
+      ctx.moveTo(bX + bW + mDist, cutY);
+      ctx.lineTo(bX + bW + mDist + mLen, cutY);
       ctx.stroke();
 
       // Bottom-left
       ctx.beginPath();
-      ctx.moveTo(cutX, cutY + renderCutH + mDist);
-      ctx.lineTo(cutX, cutY + renderCutH + mDist + mLen);
-      ctx.moveTo(cutX - mDist, cutY + renderCutH);
-      ctx.lineTo(cutX - mDist - mLen, cutY + renderCutH);
+      ctx.moveTo(cutX, bY + bH + mDist);
+      ctx.lineTo(cutX, bY + bH + mDist + mLen);
+      ctx.moveTo(bX - mDist, cutY + renderCutH);
+      ctx.lineTo(bX - mDist - mLen, cutY + renderCutH);
       ctx.stroke();
 
       // Bottom-right
       ctx.beginPath();
-      ctx.moveTo(cutX + renderCutW, cutY + renderCutH + mDist);
-      ctx.lineTo(cutX + renderCutW, cutY + renderCutH + mDist + mLen);
-      ctx.moveTo(cutX + renderCutW + mDist, cutY + renderCutH);
-      ctx.lineTo(cutX + renderCutW + mDist + mLen, cutY + renderCutH);
+      ctx.moveTo(cutX + renderCutW, bY + bH + mDist);
+      ctx.lineTo(cutX + renderCutW, bY + bH + mDist + mLen);
+      ctx.moveTo(bX + bW + mDist, cutY + renderCutH);
+      ctx.lineTo(bX + bW + mDist + mLen, cutY + renderCutH);
       ctx.stroke();
     }
 
