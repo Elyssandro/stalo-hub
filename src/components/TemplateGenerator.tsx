@@ -456,32 +456,40 @@ export const TemplateGenerator: React.FC = () => {
 
       // Top-left
       ctx.beginPath();
+      // Vertical tick at cutX, pointing UP from top bleed (bY)
       ctx.moveTo(cutX, bY - mDist);
       ctx.lineTo(cutX, bY - mDist - mLen);
+      // Horizontal tick at cutY, pointing LEFT from left bleed (bX)
       ctx.moveTo(bX - mDist, cutY);
       ctx.lineTo(bX - mDist - mLen, cutY);
       ctx.stroke();
 
       // Top-right
       ctx.beginPath();
+      // Vertical tick at cutX + renderCutW, pointing UP from top bleed (bY)
       ctx.moveTo(cutX + renderCutW, bY - mDist);
       ctx.lineTo(cutX + renderCutW, bY - mDist - mLen);
+      // Horizontal tick at cutY, pointing RIGHT from right bleed (bX + bW)
       ctx.moveTo(bX + bW + mDist, cutY);
       ctx.lineTo(bX + bW + mDist + mLen, cutY);
       ctx.stroke();
 
       // Bottom-left
       ctx.beginPath();
+      // Vertical tick at cutX, pointing DOWN from bottom bleed (bY + bH)
       ctx.moveTo(cutX, bY + bH + mDist);
       ctx.lineTo(cutX, bY + bH + mDist + mLen);
+      // Horizontal tick at cutY + renderCutH, pointing LEFT from left bleed (bX)
       ctx.moveTo(bX - mDist, cutY + renderCutH);
       ctx.lineTo(bX - mDist - mLen, cutY + renderCutH);
       ctx.stroke();
 
       // Bottom-right
       ctx.beginPath();
+      // Vertical tick at cutX + renderCutW, pointing DOWN from bottom bleed (bY + bH)
       ctx.moveTo(cutX + renderCutW, bY + bH + mDist);
       ctx.lineTo(cutX + renderCutW, bY + bH + mDist + mLen);
+      // Horizontal tick at cutY + renderCutH, pointing RIGHT from right bleed (bX + bW)
       ctx.moveTo(bX + bW + mDist, cutY + renderCutH);
       ctx.lineTo(bX + bW + mDist + mLen, cutY + renderCutH);
       ctx.stroke();
