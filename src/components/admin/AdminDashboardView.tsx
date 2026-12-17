@@ -22,6 +22,8 @@ export const AdminDashboardView: React.FC = () => {
     toolConfigs,
     activityLogs,
     updateToolConfig,
+    updateUserTierAdmin,
+    updateUserRoleAdmin,
     deleteUserAdmin,
   } = useAuth();
 
@@ -157,37 +159,72 @@ export const AdminDashboardView: React.FC = () => {
                 <thead>
                   <tr className="border-b border-gray-200 dark:border-gray-800 text-[#5B6D85]">
                     <th className="pb-3 font-bold">Usuário</th>
-                    <th className="pb-3 font-bold">Função</th>
+                    <th className="pb-3 font-bold">Cargo / Função</th>
+                    <th className="pb-3 font-bold">Nível de Acesso</th>
                     <th className="pb-3 font-bold">Cadastrado em</th>
-                    <th className="pb-3 font-bold text-right">Acesso</th>
+                    <th className="pb-3 font-bold text-right">Ações</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                  {filteredUsers.map((u) => (
-                    <tr key={u.id} className="hover:bg-gray-50 dark:hover:bg-[#121E36]/50">
-                      <td className="py-3">
-                        <div className="flex items-center gap-2.5">
-                          <div
-                            className="w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center"
-                            style={{ backgroundColor: u.avatarColor || '#9270E8' }}
+                  {filteredUsers.map((u) => {
+                    const userTierVal = (u as any).tier || 'free';
+                    return (
+                      <tr key={u.id} className="hover:bg-gray-50 dark:hover:bg-[#121E36]/50">
+                        <td className="py-3">
+                          <div className="flex items-center gap-2.5">
+                            <div
+                              className="w-8 h-8 rounded-full text-white text-xs font-bold flex items-center justify-center shrink-0"
+                              style={{ backgroundColor: u.avatarColor || '#9270E8' }}
+                            >
+                              {u.name.substring(0, 2).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-bold text-[#10203A] dark:text-white truncate">{u.name}</p>
+                              <p className="text-[11px] text-[#5B6D85] truncate">{u.email}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3">
+                          <select
+                            value={u.role}
+                            onChange={(e) => updateUserRoleAdmin(u.id, e.target.value as any)}
+                            className="px-2.5 py-1.5 rounded-lg bg-[#F4F9FC] dark:bg-[#121E36] border border-[#DCEEF7] dark:border-[#273B61] text-xs font-semibold text-[#10203A] dark:text-white focus:outline-hidden focus:border-[#9270E8]"
                           >
-                            {u.name.substring(0, 2).toUpperCase()}
-                          </div>
-                          <div>
-                            <p className="font-bold text-[#10203A] dark:text-white">{u.name}</p>
-                            <p className="text-[11px] text-[#5B6D85]">{u.email}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3 text-[#5B6D85] dark:text-[#9FB4CF]">{u.role}</td>
-                      <td className="py-3 text-[#5B6D85] dark:text-[#9FB4CF]">
-                        {new Date(u.createdAt).toLocaleDateString('pt-BR')}
-                      </td>
-                      <td className="py-3 text-right">
-                        <span>{(u as any).tier==='admin' ? (u.email.toLowerCase()==='elyssandro@stalo.net.br'?'Master principal':'Master') : (u as any).isBlocked?'Bloqueado':'Usuário'}</span>
-                      </td>
-                    </tr>
-                  ))}
+                            <option value="Designer Gráfico">Designer Gráfico</option>
+                            <option value="Operador de Impressão">Operador de Impressão</option>
+                            <option value="Pré-Impressão / CTP">Pré-Impressão / CTP</option>
+                            <option value="Orçamentos / Atendimento">Orçamentos / Atendimento</option>
+                            <option value="Gerente de Produção">Gerente de Produção</option>
+                          </select>
+                        </td>
+                        <td className="py-3">
+                          <select
+                            value={userTierVal}
+                            onChange={(e) => updateUserTierAdmin(u.id, e.target.value as UserTier)}
+                            className="px-2.5 py-1.5 rounded-lg bg-[#F4F9FC] dark:bg-[#121E36] border border-[#DCEEF7] dark:border-[#273B61] text-xs font-semibold text-[#9270E8] dark:text-[#A78BFA] focus:outline-hidden focus:border-[#9270E8]"
+                          >
+                            <option value="visitor">Visitante</option>
+                            <option value="free">Gratuito</option>
+                            <option value="unlimited">Ilimitado</option>
+                            <option value="admin">Administrador</option>
+                          </select>
+                        </td>
+                        <td className="py-3 text-[#5B6D85] dark:text-[#9FB4CF]">
+                          {new Date(u.createdAt).toLocaleDateString('pt-BR')}
+                        </td>
+                        <td className="py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => deleteUserAdmin(u.id)}
+                            className="p-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                            title="Excluir usuário"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

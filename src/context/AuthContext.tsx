@@ -78,6 +78,7 @@ interface AuthContextType {
   activityLogs: ActivityLogEntry[];
   updateToolConfig: (toolId: string, partial: Partial<ToolConfigEntry>) => void;
   updateUserTierAdmin: (userId: string, tier: UserTier) => void;
+  updateUserRoleAdmin: (userId: string, role: UserRole) => void;
   toggleBlockUserAdmin: (userId: string) => void;
   deleteUserAdmin: (userId: string) => void;
   // Data operations
@@ -344,9 +345,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }));
   };
 
-  const updateUserTierAdmin=()=>{};
-  const toggleBlockUserAdmin=()=>{};
-  const deleteUserAdmin=()=>{};
+  const updateUserTierAdmin = (userId: string, tier: UserTier) => {
+    setAllUsers(prev => prev.map(u => u.id === userId ? { ...u, tier } : u));
+    if (currentUser?.id === userId) {
+      setUserTier(tier);
+    }
+  };
+
+  const updateUserRoleAdmin = (userId: string, role: UserRole) => {
+    setAllUsers(prev => prev.map(u => u.id === userId ? { ...u, role } : u));
+    if (currentUser?.id === userId) {
+      setCurrentUser(prev => prev ? { ...prev, role } : null);
+    }
+  };
+
+  const toggleBlockUserAdmin = (userId: string) => {
+    setAllUsers(prev => prev.map(u => u.id === userId ? { ...u, isBlocked: !(u as any).isBlocked } : u));
+  };
+
+  const deleteUserAdmin = (userId: string) => {
+    if (allUsers.length <= 1) return;
+    setAllUsers(prev => prev.filter(u => u.id !== userId));
+    if (currentUser?.id === userId) {
+      logout();
+    }
+  };
   const saveImpositionProject = async (project: Omit<SavedImpositionProject, 'id' | 'createdAt'>) => {
     const newItem: SavedImpositionProject = { ...project, id: `proj_${Date.now()}`, createdAt: new Date().toISOString() };
     setSavedData(prev => ({ ...prev, impositionProjects: [newItem, ...prev.impositionProjects] }));
@@ -422,6 +445,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         activityLogs,
         updateToolConfig,
         updateUserTierAdmin,
+        updateUserRoleAdmin,
         toggleBlockUserAdmin,
         deleteUserAdmin,
         savedData,
