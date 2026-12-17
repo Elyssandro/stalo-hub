@@ -1214,43 +1214,44 @@ export async function imposeGabaritoOnSheet(config: GabaritoSheetConfig): Promis
     // Draw crop marks (respect cutMarksOnlyFront for Verso)
     const shouldDrawMarks = cutMarks && (!cutMarksOnlyFront || !isVerso);
     if (shouldDrawMarks) {
-      const markLen = mm2pt(4);
-      const markOffset = mm2pt(1.5);
+      const markLen = mm2pt(6);
+      const markOffset = mm2pt(2);
+      const bleedPt = mm2pt(sangriaMm);
       const drawLine = (x1: number, y1: number, x2: number, y2: number) => {
         page.drawLine({
           start: { x: x1, y: y1 },
           end: { x: x2, y: y2 },
-          thickness: 0.4,
+          thickness: 0.5,
           color: rgb(0, 0, 0),
         });
       };
 
-      // Column marks
+      // Column marks (vertical cut lines at x = leftCut / rightCut)
       for (let c = 0; c < best.cols; c++) {
         const leftCut = startX + c * (best.pwPt + gapPt);
         const rightCut = leftCut + best.pwPt;
 
-        // Top margin
-        drawLine(leftCut, startY + gridH + markOffset, leftCut, startY + gridH + markOffset + markLen);
-        drawLine(rightCut, startY + gridH + markOffset, rightCut, startY + gridH + markOffset + markLen);
+        // Top margin (above top bleed: startY + gridH + bleedPt + markOffset)
+        drawLine(leftCut, startY + gridH + bleedPt + markOffset, leftCut, startY + gridH + bleedPt + markOffset + markLen);
+        drawLine(rightCut, startY + gridH + bleedPt + markOffset, rightCut, startY + gridH + bleedPt + markOffset + markLen);
 
-        // Bottom margin
-        drawLine(leftCut, startY - markOffset, leftCut, startY - markOffset - markLen);
-        drawLine(rightCut, startY - markOffset, rightCut, startY - markOffset - markLen);
+        // Bottom margin (below bottom bleed: startY - bleedPt - markOffset)
+        drawLine(leftCut, startY - bleedPt - markOffset, leftCut, startY - bleedPt - markOffset - markLen);
+        drawLine(rightCut, startY - bleedPt - markOffset, rightCut, startY - bleedPt - markOffset - markLen);
       }
 
-      // Row marks
+      // Row marks (horizontal cut lines at y = bottomCut / topCut)
       for (let r = 0; r < best.rows; r++) {
         const bottomCut = startY + (best.rows - 1 - r) * (best.phPt + gapPt);
         const topCut = bottomCut + best.phPt;
 
-        // Left margin
-        drawLine(startX - markOffset, bottomCut, startX - markOffset - markLen, bottomCut);
-        drawLine(startX - markOffset, topCut, startX - markOffset - markLen, topCut);
+        // Left margin (left of left bleed: startX - bleedPt - markOffset)
+        drawLine(startX - bleedPt - markOffset, bottomCut, startX - bleedPt - markOffset - markLen, bottomCut);
+        drawLine(startX - bleedPt - markOffset, topCut, startX - bleedPt - markOffset - markLen, topCut);
 
-        // Right margin
-        drawLine(startX + gridW + markOffset, bottomCut, startX + gridW + markOffset + markLen, bottomCut);
-        drawLine(startX + gridW + markOffset, topCut, startX + gridW + markOffset + markLen, topCut);
+        // Right margin (right of right bleed: startX + gridW + bleedPt + markOffset)
+        drawLine(startX + gridW + bleedPt + markOffset, bottomCut, startX + gridW + bleedPt + markOffset + markLen, bottomCut);
+        drawLine(startX + gridW + bleedPt + markOffset, topCut, startX + gridW + bleedPt + markOffset + markLen, topCut);
       }
     }
   }
