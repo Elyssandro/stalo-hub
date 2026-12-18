@@ -20,6 +20,7 @@ import {
   persistSettings,
 } from '../core/database/localStore';
 import { getToolById, HUB_TOOLS, resolveEffectiveAvailability } from '../core/catalog/toolCatalog';
+import { ResolvedAppearance, resolveEffectiveAppearance } from '../lib/appearanceSupport';
 import { useAuth } from './AuthContext';
 
 interface HubContextValue {
@@ -30,6 +31,7 @@ interface HubContextValue {
   favorites: string[];
   history: HubHistoryEntry[];
   settings: HubSettings;
+  appearanceState: ResolvedAppearance;
   totalFilesProcessed: number;
   isOnline: boolean;
   aiApiReady: boolean;
@@ -139,14 +141,22 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [initialSync, refreshStorageStats]);
 
-  // Sync theme on documentElement and AuthContext
+  const appearanceState = useMemo<ResolvedAppearance>(
+    () => resolveEffectiveAppearance(settings.appearance || 'liquid'),
+    [settings.appearance]
+  );
+
+  // Sync theme & appearance on documentElement and AuthContext
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-theme', settings.theme);
+    root.setAttribute('data-appearance', appearanceState.effective);
+    root.setAttribute('data-appearance-requested', appearanceState.requested);
+    root.style.setProperty('--stalo-glass-intensity', String(Math.max(0.25, Math.min(1, (settings.glassIntensity ?? 75) / 100))));
     root.classList.toggle('dark', settings.theme === 'dark');
     root.classList.toggle('light', settings.theme === 'light');
     setThemeMode(settings.theme);
-  }, [settings.theme, setThemeMode]);
+  }, [settings.theme, settings.glassIntensity, appearanceState.effective, appearanceState.requested, setThemeMode]);
 
   // Monitor online/offline state (100% static/local hub)
   useEffect(() => {
@@ -403,6 +413,7 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         favorites,
         history,
         settings,
+        appearanceState,
         totalFilesProcessed,
         isOnline,
         aiApiReady,

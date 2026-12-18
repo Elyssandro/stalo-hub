@@ -19,6 +19,7 @@ import {
 import { useHub } from '../../context/HubContext';
 import { HubIcon } from './HubIcon';
 import { SideStudioIllustration, WelcomeStudioIllustration } from './HubIllustrations';
+import { StaloButton, StaloPanel, StaloProgress, StaloTabs } from '../ui/StaloGlass';
 
 
 
@@ -85,10 +86,12 @@ export const HubHome: React.FC = () => {
     totalFilesProcessed,
     sessionArtifacts,
     aiApiReady,
+    appearanceState,
     navigateSection,
     openTool,
   } = useHub();
 
+  const isGlass = appearanceState.effective !== 'classic';
   const [rightTab, setRightTab] = useState<RightPanelTab>('recentes');
 
   // Real local statistics
@@ -233,10 +236,12 @@ export const HubHome: React.FC = () => {
     <div className="flex flex-col xl:flex-row gap-6 items-stretch">
       {/* MAIN CENTER WORKSPACE */}
       <div className="flex-1 min-w-0 space-y-5">
-        {/* 1. Welcome Hero Banner Card */}
-        <section className="rounded-[24px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hub-card-shadow px-5 py-5 sm:px-7 sm:py-6 relative overflow-hidden">
-
-
+        {/* 1. Welcome Hero Banner Card (Liqui Design Refractive Surface) */}
+        <StaloPanel
+          refract
+          radius={24}
+          className="px-5 py-5 sm:px-7 sm:py-6 relative overflow-hidden"
+        >
           {/* Decorative Right Curved Arc mirroring reference */}
           <svg
             viewBox="0 0 180 180"
@@ -278,32 +283,33 @@ export const HubHome: React.FC = () => {
               </p>
 
               <div className="pt-1.5 flex flex-wrap items-center justify-center md:justify-start gap-2.5">
-                <button
-                  type="button"
+                <StaloButton
+                  variant="primary"
+                  size="md"
+                  icon={<Grid className="w-4 h-4" />}
                   onClick={() => navigateSection('todas_ferramentas')}
-                  className="px-4 py-2.5 rounded-xl bg-[#9270E8] hover:bg-[#7F5CE0] text-white text-xs sm:text-[13px] font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer shadow-[0_10px_22px_-10px_rgba(146,112,232,0.85)] whitespace-nowrap shrink-0"
                 >
-                  <Grid className="w-4 h-4" />
-                  <span>Todas as ferramentas ({HUB_TOOLS.length})</span>
-                </button>
+                  Todas as ferramentas ({HUB_TOOLS.length})
+                </StaloButton>
 
-                <button
-                  type="button"
+                <StaloButton
+                  variant="secondary"
+                  size="md"
+                  icon={<ArrowRight className="w-3.5 h-3.5 text-[#9270E8] dark:text-[#A78BFA]" />}
+                  iconPosition="end"
                   onClick={() => navigateSection('grafica_impressao')}
-                  className="px-4 py-2.5 rounded-xl bg-[#EEF8FC] dark:bg-[#22355B] hover:bg-[#DDF2FA] dark:hover:bg-[#2B4372] text-[#172554] dark:text-[#DDF2FA] text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <span>Gráfica e impressão</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#9270E8] dark:text-[#A78BFA]" />
-                </button>
+                  Gráfica e impressão
+                </StaloButton>
               </div>
             </div>
           </div>
-        </section>
+        </StaloPanel>
 
         {/* 2. Asymmetric Bento Row (Real Catalog Wave + 2 Mini Metrics + Donut Summary) */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left Wide Card: Distribuição do Catálogo (Spline Curve + Clickable Legend) */}
-          <div className="lg:col-span-7 rounded-[24px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hub-card-shadow p-5 flex flex-col justify-between gap-3">
+          <StaloPanel className="lg:col-span-7 p-5 flex flex-col justify-between gap-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-extrabold text-[#10203A] dark:text-white tracking-tight">
@@ -405,7 +411,7 @@ export const HubHome: React.FC = () => {
                 ))}
               </svg>
             </div>
-          </div>
+          </StaloPanel>
 
           {/* Right Nested Bento Cluster */}
           <div className="lg:col-span-5 flex flex-col gap-4 justify-between">
@@ -415,7 +421,9 @@ export const HubHome: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigateSection('configuracoes')}
-                className="text-left rounded-[22px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hover:border-[#9270E8]/60 hub-card-shadow p-4 flex flex-col justify-between gap-3 transition-colors cursor-pointer"
+                className={`text-left rounded-[22px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hover:border-[#9270E8]/60 hub-card-shadow p-4 flex flex-col justify-between gap-3 transition-all cursor-pointer ${
+                  isGlass ? 'stalo-glass-surface stalo-glass-interactive' : ''
+                }`}
               >
                 <div>
                   <p className="text-sm font-extrabold text-[#10203A] dark:text-white leading-tight">
@@ -430,12 +438,7 @@ export const HubHome: React.FC = () => {
                   <p className="text-xl font-extrabold font-mono tabular-nums text-[#9270E8] dark:text-[#A78BFA]">
                     {offlinePct}%
                   </p>
-                  <div className="w-full h-2 rounded-full bg-[#EAE1FF] dark:bg-[#233760] overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-[#9270E8]"
-                      style={{ width: `${offlinePct}%` }}
-                    />
-                  </div>
+                  <StaloProgress value={offlinePct} max={100} aria-label="Ferramentas prontas offline" />
                 </div>
               </button>
 
@@ -443,7 +446,9 @@ export const HubHome: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigateSection('historico')}
-                className="text-left rounded-[22px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hover:border-[#9270E8]/60 hub-card-shadow p-4 flex flex-col justify-between gap-3 transition-colors cursor-pointer"
+                className={`text-left rounded-[22px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hover:border-[#9270E8]/60 hub-card-shadow p-4 flex flex-col justify-between gap-3 transition-all cursor-pointer ${
+                  isGlass ? 'stalo-glass-surface stalo-glass-interactive' : ''
+                }`}
               >
                 <div>
                   <p className="text-sm font-extrabold text-[#10203A] dark:text-white leading-tight">
@@ -480,7 +485,9 @@ export const HubHome: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateSection(history.length > 0 ? 'historico' : 'todas_ferramentas')}
-              className="text-left rounded-[22px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hover:border-[#9270E8]/60 hub-card-shadow p-4 flex items-center justify-between gap-4 transition-colors cursor-pointer"
+              className={`text-left rounded-[22px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hover:border-[#9270E8]/60 hub-card-shadow p-4 flex items-center justify-between gap-4 transition-all cursor-pointer ${
+                isGlass ? 'stalo-glass-surface stalo-glass-interactive' : ''
+              }`}
             >
               <div className="space-y-2.5 min-w-0">
                 <div className="space-y-0.5">
@@ -561,7 +568,9 @@ export const HubHome: React.FC = () => {
                   key={tool.id}
                   type="button"
                   onClick={() => openTool(tool)}
-                  className="group text-left rounded-[22px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hover:border-[#9270E8] hub-card-shadow p-4 flex flex-col justify-between gap-3.5 transition-all cursor-pointer"
+                  className={`group text-left rounded-[22px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hover:border-[#9270E8] hub-card-shadow p-4 flex flex-col justify-between gap-3.5 transition-all cursor-pointer ${
+                    isGlass ? 'stalo-glass-surface stalo-glass-interactive' : ''
+                  }`}
                 >
                   <div className="space-y-3">
                     <div
@@ -608,7 +617,9 @@ export const HubHome: React.FC = () => {
                   key={cat.id}
                   type="button"
                   onClick={() => navigateSection(cat.id)}
-                  className="group text-left rounded-[20px] bg-[#F6FBFE] dark:bg-[#162544] border border-[#E2F1F8] dark:border-[#253A61] hover:bg-white dark:hover:bg-[#192948] hover:border-[#9270E8]/60 p-4 transition-all flex items-start justify-between gap-3 cursor-pointer"
+                  className={`group text-left rounded-[20px] bg-[#F6FBFE] dark:bg-[#162544] border border-[#E2F1F8] dark:border-[#253A61] hover:bg-white dark:hover:bg-[#192948] hover:border-[#9270E8]/60 p-4 transition-all flex items-start justify-between gap-3 cursor-pointer ${
+                    isGlass ? 'stalo-glass-surface stalo-glass-interactive' : ''
+                  }`}
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     <div
@@ -636,10 +647,10 @@ export const HubHome: React.FC = () => {
         </section>
       </div>
 
-      {/* RIGHT COLORED HIGHLIGHT COLUMN (Baby-blue in Light / Slate-indigo in Dark) */}
-      <aside className="xl:w-[325px] 2xl:w-[345px] shrink-0 rounded-[28px] bg-gradient-to-b from-[#DDF2FA] via-[#CBEBF8] to-[#BDE8F5] dark:from-[#172745] dark:via-[#162544] dark:to-[#13203B] border border-[#B8E3F2]/80 dark:border-[#263C64] p-5 flex flex-col justify-between gap-5">
+      {/* RIGHT COLORED HIGHLIGHT COLUMN (Baby-blue in Light / Slate-indigo in Dark, Liquid Glass Rail) */}
+      <aside className="stalo-glass-rail xl:w-[325px] 2xl:w-[345px] shrink-0 rounded-[28px] bg-gradient-to-b from-[#DDF2FA] via-[#CBEBF8] to-[#BDE8F5] dark:from-[#172745] dark:via-[#162544] dark:to-[#13203B] border border-[#B8E3F2]/80 dark:border-[#263C64] p-5 flex flex-col justify-between gap-5 transition-all duration-200">
         <div className="space-y-4">
-          {/* Column Header + Interactive Switch */}
+          {/* Column Header + Liquid Glass Sliding Lens Tabs */}
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-lg font-extrabold text-[#10203A] dark:text-white tracking-tight">
@@ -667,46 +678,18 @@ export const HubHome: React.FC = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white/70 dark:bg-[#101B32]/70">
-              <button
-                type="button"
-                onClick={() => setRightTab('recentes')}
-                className={`py-1.5 px-2 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
-                  rightTab === 'recentes'
-                    ? 'bg-[#9270E8] text-white shadow-xs'
-                    : 'text-[#35547B] dark:text-[#CBE3F7] hover:text-[#10203A] dark:hover:text-white'
-                }`}
-              >
-                <History className="w-3 h-3" />
-                <span>Recentes</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setRightTab('favoritos')}
-                className={`py-1.5 px-2 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
-                  rightTab === 'favoritos'
-                    ? 'bg-[#9270E8] text-white shadow-xs'
-                    : 'text-[#35547B] dark:text-[#CBE3F7] hover:text-[#10203A] dark:hover:text-white'
-                }`}
-              >
-                <Star className="w-3 h-3" />
-                <span>Favoritos</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setRightTab('saidas')}
-                className={`py-1.5 px-2 rounded-lg text-[11px] font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
-                  rightTab === 'saidas'
-                    ? 'bg-[#9270E8] text-white shadow-xs'
-                    : 'text-[#35547B] dark:text-[#CBE3F7] hover:text-[#10203A] dark:hover:text-white'
-                }`}
-              >
-                <FileOutput className="w-3 h-3" />
-                <span>Saídas</span>
-              </button>
-            </div>
+            <StaloTabs<RightPanelTab>
+              aria-label="Atividades e arquivos"
+              size="sm"
+              value={rightTab}
+              onValueChange={setRightTab}
+              className="w-full justify-between"
+              options={[
+                { value: 'recentes', label: 'Recentes', icon: <History className="w-3 h-3" /> },
+                { value: 'favoritos', label: 'Favoritos', icon: <Star className="w-3 h-3" /> },
+                { value: 'saidas', label: 'Saídas', icon: <FileOutput className="w-3 h-3" /> },
+              ]}
+            />
           </div>
 
           {/* Stacked White / Elevated Slate Cards */}

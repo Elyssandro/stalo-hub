@@ -11,6 +11,8 @@ const LS_PROCESSED_COUNT = 'stalo_hub_processed_files_v1';
 
 export const DEFAULT_HUB_SETTINGS: HubSettings = {
   theme: 'dark',
+  appearance: 'liquid',
+  glassIntensity: 75,
   language: 'pt-BR',
   sidebarCollapsed: false,
   saveHistory: true,
@@ -118,10 +120,21 @@ export function loadInitialHubStateSync(): PersistedHubState {
     }
   })();
 
+  const storedAppearance = (() => {
+    try {
+      const val = localStorage.getItem('stalo_appearance');
+      if (val === 'classic' || val === 'liquid' || val === 'liquid-webgl') return val;
+      return undefined;
+    } catch {
+      return undefined;
+    }
+  })();
+
   const storedSettings = readLsJson<Partial<HubSettings>>(LS_SETTINGS, {});
   const settings: HubSettings = {
     ...DEFAULT_HUB_SETTINGS,
     theme: legacyTheme,
+    ...(storedAppearance ? { appearance: storedAppearance } : {}),
     ...storedSettings,
   };
 
@@ -167,6 +180,7 @@ export async function persistSettings(settings: HubSettings): Promise<void> {
   writeLsJson(LS_SETTINGS, settings);
   try {
     localStorage.setItem('stalo_theme', settings.theme);
+    localStorage.setItem('stalo_appearance', settings.appearance);
   } catch {
     // Ignore
   }

@@ -9,6 +9,7 @@ import {
   PWAStatusState,
   subscribePWAStatus,
 } from '../lib/pwaEvents';
+import { StaloButton, StaloPanel } from './ui/StaloGlass';
 
 export const OfflineBanner: React.FC = () => {
   const { isOnline } = useHub();
@@ -16,16 +17,16 @@ export const OfflineBanner: React.FC = () => {
   if (isOnline) return null;
 
   return (
-    <div
+    <StaloPanel
       role="status"
       aria-live="polite"
-      className="mb-5 rounded-2xl bg-[#EAE1FF] dark:bg-[#9270E8]/20 border border-[#9270E8]/40 px-4 py-3 flex items-start sm:items-center gap-3 text-xs"
+      className="mb-5 rounded-2xl bg-[#EAE1FF] dark:bg-[#9270E8]/20 border-[#9270E8]/40 px-4 py-3 flex items-start sm:items-center gap-3 text-xs"
     >
       <WifiOff className="w-4 h-4 text-[#6F49D8] dark:text-[#C4B5FD] shrink-0 mt-0.5 sm:mt-0" />
       <p className="text-[#172554] dark:text-[#EAE1FF] leading-relaxed">
         <strong>Modo offline ativo:</strong> Você está sem conexão com a internet. Todas as ferramentas locais (PDF, gráfica, imagens, arquivos, utilitários e recursos inteligentes locais) seguem operando normalmente no dispositivo.
       </p>
-    </div>
+    </StaloPanel>
   );
 };
 
@@ -43,10 +44,12 @@ export const PWAUpdateToast: React.FC = () => {
   return (
     <div className="fixed bottom-4 right-4 z-50 max-w-sm w-[calc(100vw-2rem)] space-y-2">
       {pwaState.needRefresh && (
-        <div
+        <StaloPanel
+          refract
+          radius={20}
           role="dialog"
           aria-label="Atualização disponível"
-          className="rounded-2xl bg-white dark:bg-[#192948] border border-[#9270E8]/50 shadow-2xl p-4 space-y-3"
+          className="border-[#9270E8]/50 shadow-2xl p-4 space-y-3"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-start gap-2.5">
@@ -70,30 +73,28 @@ export const PWAUpdateToast: React.FC = () => {
             </button>
           </div>
           <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              onClick={dismissNeedRefresh}
-              className="px-3 py-1.5 rounded-xl border border-[#DCEEF7] dark:border-[#273C63] text-xs font-medium text-[#5B6D85] dark:text-[#9FB4CF] hover:bg-[#EEF8FC] dark:hover:bg-[#22355B] cursor-pointer whitespace-nowrap"
-            >
+            <StaloButton variant="secondary" size="sm" onClick={dismissNeedRefresh}>
               Depois
-            </button>
-            <button
-              type="button"
+            </StaloButton>
+            <StaloButton
+              variant="primary"
+              size="sm"
+              icon={<RefreshCw className="w-3.5 h-3.5" />}
               onClick={() => applyPWAUpdate()}
-              className="px-3 py-1.5 rounded-xl bg-[#9270E8] hover:bg-[#7F5CE0] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Atualizar agora</span>
-            </button>
+              Atualizar agora
+            </StaloButton>
           </div>
-        </div>
+        </StaloPanel>
       )}
 
       {pwaState.offlineReady && !pwaState.needRefresh && (
-        <div
+        <StaloPanel
+          refract
+          radius={18}
           role="status"
           aria-live="polite"
-          className="rounded-2xl bg-white dark:bg-[#192948] border border-[#8DD4EB] dark:border-[#8DD4EB]/40 shadow-xl px-4 py-3 flex items-center justify-between gap-3"
+          className="border-[#8DD4EB] dark:border-[#8DD4EB]/40 shadow-xl px-4 py-3 flex items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <CheckCircle2 className="w-4 h-4 text-[#1B7F6B] dark:text-[#8DD4EB] shrink-0" />
@@ -109,7 +110,7 @@ export const PWAUpdateToast: React.FC = () => {
           >
             <X className="w-3.5 h-3.5" />
           </button>
-        </div>
+        </StaloPanel>
       )}
     </div>
   );

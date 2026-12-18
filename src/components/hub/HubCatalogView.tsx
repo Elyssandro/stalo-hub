@@ -10,6 +10,7 @@ import {
 import { useHub } from '../../context/HubContext';
 import { HubIcon } from './HubIcon';
 import { HubToolCard } from './HubToolCard';
+import { StaloButton, StaloPanel, StaloTabs } from '../ui/StaloGlass';
 
 interface HubCatalogViewProps {
   lockedCategory?: HubCategoryId;
@@ -75,7 +76,7 @@ export const HubCatalogView: React.FC<HubCatalogViewProps> = ({ lockedCategory }
       </div>
 
       {/* Filters Toolbar */}
-      <div className="rounded-[24px] bg-[#F4FAFD] dark:bg-[#162544] border border-[#DCEEF7] dark:border-[#263C64] p-4 space-y-3.5">
+      <StaloPanel className="p-4 space-y-3.5">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {/* Search mirror inside catalog */}
           <div className="relative flex-1 max-w-md">
@@ -85,37 +86,28 @@ export const HubCatalogView: React.FC<HubCatalogViewProps> = ({ lockedCategory }
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}
               placeholder="Filtrar por nome ou palavra-chave..."
-              className="w-full h-10 pl-10 pr-3 rounded-xl bg-white dark:bg-[#192948] border border-[#DCEEF7] dark:border-[#283E67] text-xs text-[#10203A] dark:text-white placeholder:text-[#7E92AA] focus:outline-hidden focus:border-[#9270E8]"
+              className="w-full h-10 pl-10 pr-3 rounded-xl bg-white/80 dark:bg-[#121E36]/75 border border-[#DCEEF7] dark:border-[#283E67] text-xs text-[#10203A] dark:text-white placeholder:text-[#7E92AA] focus:outline-hidden focus:border-[#9270E8]"
             />
           </div>
 
-          {/* Availability Filter */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-[#5B6D85] dark:text-[#9FB4CF] mr-1">
+          {/* Availability Filter (Liquid Glass Sliding Lens Tabs) */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-[#5B6D85] dark:text-[#9FB4CF]">
               <Filter className="w-3.5 h-3.5 text-[#9270E8] dark:text-[#A78BFA]" />
               <span>Estado:</span>
             </span>
-            {(
-              [
-                { id: 'todas', label: 'Todos' },
-                { id: 'disponivel', label: 'Disponível' },
-                { id: 'em_desenvolvimento', label: 'Em desenvolvimento' },
-                { id: 'indisponivel', label: 'Indisponível' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setAvailabilityFilter(opt.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                  availabilityFilter === opt.id
-                    ? 'bg-[#9270E8] text-white shadow-xs'
-                    : 'bg-white dark:bg-[#192948] text-[#465A75] dark:text-[#CBE3F7] hover:bg-[#DDF2FA] dark:hover:bg-[#22365E]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
+            <StaloTabs<ToolAvailability | 'todas'>
+              aria-label="Filtrar ferramentas por disponibilidade"
+              size="sm"
+              value={availabilityFilter}
+              onValueChange={setAvailabilityFilter}
+              options={[
+                { value: 'todas', label: 'Todos' },
+                { value: 'disponivel', label: 'Disponível' },
+                { value: 'em_desenvolvimento', label: 'Em breve' },
+                { value: 'indisponivel', label: 'Indisponível' },
+              ]}
+            />
           </div>
         </div>
 
@@ -128,7 +120,7 @@ export const HubCatalogView: React.FC<HubCatalogViewProps> = ({ lockedCategory }
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 selectedCategory === 'todas'
                   ? 'bg-[#EAE1FF] dark:bg-[#9270E8]/25 text-[#6F49D8] dark:text-[#EAE1FF]'
-                  : 'text-[#5B6D85] dark:text-[#9FB4CF] hover:bg-white dark:hover:bg-[#192948]'
+                  : 'text-[#5B6D85] dark:text-[#9FB4CF] hover:bg-white/70 dark:hover:bg-[#192948]'
               }`}
             >
               Todas ({HUB_TOOLS.length})
@@ -143,7 +135,7 @@ export const HubCatalogView: React.FC<HubCatalogViewProps> = ({ lockedCategory }
                   className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                     selectedCategory === cat.id
                       ? 'bg-[#EAE1FF] dark:bg-[#9270E8]/25 text-[#6F49D8] dark:text-[#EAE1FF]'
-                      : 'text-[#5B6D85] dark:text-[#9FB4CF] hover:bg-white dark:hover:bg-[#192948]'
+                      : 'text-[#5B6D85] dark:text-[#9FB4CF] hover:bg-white/70 dark:hover:bg-[#192948]'
                   }`}
                 >
                   {cat.title} ({count})
@@ -152,26 +144,28 @@ export const HubCatalogView: React.FC<HubCatalogViewProps> = ({ lockedCategory }
             })}
           </div>
         )}
-      </div>
+      </StaloPanel>
 
       {/* Results Grid or Clean Empty State */}
       {filteredTools.length === 0 ? (
-        <div className="rounded-[24px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hub-card-shadow p-10 text-center space-y-3">
+        <StaloPanel className="p-10 text-center space-y-3">
           <p className="text-sm font-bold text-[#10203A] dark:text-white">
             Nenhuma ferramenta encontrada com os filtros atuais.
           </p>
           <p className="text-xs text-[#5B6D85] dark:text-[#9FB4CF]">
             Ajuste o termo de pesquisa ou limpe os filtros aplicados.
           </p>
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9270E8] hover:bg-[#7F5CE0] text-white text-xs font-semibold transition-colors cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Limpar filtros</span>
-          </button>
-        </div>
+          <div className="pt-1 flex justify-center">
+            <StaloButton
+              variant="primary"
+              size="sm"
+              icon={<RotateCcw className="w-3.5 h-3.5" />}
+              onClick={handleResetFilters}
+            >
+              Limpar filtros
+            </StaloButton>
+          </div>
+        </StaloPanel>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredTools.map((tool) => (

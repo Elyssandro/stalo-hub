@@ -3,6 +3,7 @@ import { ArrowRight, Star } from 'lucide-react';
 import { getToolById } from '../../core/catalog/toolCatalog';
 import { useHub } from '../../context/HubContext';
 import { HubToolCard } from './HubToolCard';
+import { StaloButton, StaloPanel } from '../ui/StaloGlass';
 
 export const HubFavoritesView: React.FC = () => {
   const { favorites, navigateSection } = useHub();
@@ -33,7 +34,7 @@ export const HubFavoritesView: React.FC = () => {
       </div>
 
       {favoriteTools.length === 0 ? (
-        <div className="rounded-[24px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hub-card-shadow p-10 text-center space-y-3">
+        <StaloPanel className="p-10 text-center space-y-3">
           <div className="w-12 h-12 rounded-2xl mx-auto bg-[#EAE1FF] dark:bg-[#9270E8]/20 flex items-center justify-center text-[#9270E8] dark:text-[#A78BFA]">
             <Star className="w-5 h-5" />
           </div>
@@ -43,17 +44,18 @@ export const HubFavoritesView: React.FC = () => {
           <p className="text-xs text-[#5B6D85] dark:text-[#9FB4CF] max-w-md mx-auto leading-relaxed">
             Clique no ícone de estrela em qualquer ferramenta do catálogo para mantê-la fixada aqui e no painel inicial.
           </p>
-          <div className="pt-1">
-            <button
-              type="button"
+          <div className="pt-1 flex justify-center">
+            <StaloButton
+              variant="primary"
+              size="md"
+              icon={<ArrowRight className="w-3.5 h-3.5" />}
+              iconPosition="end"
               onClick={() => navigateSection('todas_ferramentas')}
-              className="px-4 py-2.5 rounded-xl bg-[#9270E8] hover:bg-[#7F5CE0] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
-              <span>Explorar ferramentas</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+              Explorar ferramentas
+            </StaloButton>
           </div>
-        </div>
+        </StaloPanel>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {favoriteTools.map((tool) => (

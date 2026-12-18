@@ -11,6 +11,7 @@ import {
 import { getCategoryMeta, resolveEffectiveAvailability } from '../../core/catalog/toolCatalog';
 import { useHub } from '../../context/HubContext';
 import { HubIcon } from './HubIcon';
+import { StaloButton, StaloPanel } from '../ui/StaloGlass';
 
 function lazyWithRetry<T extends React.ComponentType<any>>(
   factory: () => Promise<{ default: T }>
@@ -127,7 +128,7 @@ class WorkspaceErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundary
 }
 
 const WorkspaceFallback: React.FC<{ toolName: string }> = ({ toolName }) => (
-  <div className="rounded-[24px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hub-card-shadow p-10 flex flex-col items-center justify-center gap-3 text-center">
+  <StaloPanel className="p-10 flex flex-col items-center justify-center gap-3 text-center">
     <Loader2 className="w-6 h-6 text-[#9270E8] dark:text-[#A78BFA] animate-spin" />
     <div className="space-y-1">
       <p className="text-sm font-semibold text-[#10203A] dark:text-white">
@@ -137,7 +138,7 @@ const WorkspaceFallback: React.FC<{ toolName: string }> = ({ toolName }) => (
         Preparando módulo sob demanda no navegador.
       </p>
     </div>
-  </div>
+  </StaloPanel>
 );
 
 export const HubToolWorkspace: React.FC = () => {
@@ -161,7 +162,7 @@ export const HubToolWorkspace: React.FC = () => {
     if (effectiveAvailability !== 'disponivel' || !activeTool.target) {
       const isApiMissing = effectiveAvailability === 'indisponivel';
       return (
-        <div className="rounded-[24px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hub-card-shadow p-8 sm:p-10 max-w-2xl mx-auto text-center space-y-4">
+        <StaloPanel className="p-8 sm:p-10 max-w-2xl mx-auto text-center space-y-4">
           <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-[#DDF2FA] dark:bg-[#22355B] text-[#172554] dark:text-[#8DD4EB]">
             {isApiMissing ? (
               <AlertTriangle className="w-6 h-6 text-rose-500" />
@@ -188,17 +189,17 @@ export const HubToolWorkspace: React.FC = () => {
             Previsão no catálogo: {activeTool.phaseLabel}
           </p>
 
-          <div className="pt-2">
-            <button
-              type="button"
+          <div className="pt-2 flex justify-center">
+            <StaloButton
+              variant="primary"
+              size="sm"
+              icon={<ArrowLeft className="w-3.5 h-3.5" />}
               onClick={closeTool}
-              className="px-4 py-2 rounded-xl bg-[#9270E8] hover:bg-[#7F5CE0] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Voltar para {category.title}</span>
-            </button>
+              Voltar para {category.title}
+            </StaloButton>
           </div>
-        </div>
+        </StaloPanel>
       );
     }
 
@@ -320,14 +321,14 @@ export const HubToolWorkspace: React.FC = () => {
       {/* Unified Tool Workspace Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 pb-3.5 border-b border-[#DCEEF7] dark:border-[#24395E]">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 max-w-full">
-          <button
-            type="button"
+          <StaloButton
+            variant="secondary"
+            size="sm"
+            icon={<ArrowLeft className="w-3.5 h-3.5 text-[#9270E8] dark:text-[#A78BFA]" />}
             onClick={closeTool}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EEF8FC] dark:bg-[#192948] border border-[#CDE9F6] dark:border-[#2A4068] hover:border-[#9270E8] text-xs font-semibold text-[#172554] dark:text-[#DDF2FA] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
           >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#9270E8] dark:text-[#A78BFA]" />
-            <span>Voltar</span>
-          </button>
+            Voltar
+          </StaloButton>
 
           <div className="flex items-center gap-1.5 sm:gap-2 text-xs text-[#5B6D85] dark:text-[#9FB4CF] truncate">
             <span className="hidden md:inline">STALO HUB</span>
@@ -369,29 +370,27 @@ export const HubToolWorkspace: React.FC = () => {
             </span>
           </span>
 
-          <button
-            type="button"
+          <StaloButton
+            variant={starred ? 'primary' : 'secondary'}
+            size="sm"
+            icon={<Star className={`w-3.5 h-3.5 ${starred ? 'fill-current' : ''}`} />}
             onClick={() => toggleFavorite(activeTool.id)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-              starred
-                ? 'border-[#9270E8]/40 bg-[#EAE1FF] dark:bg-[#9270E8]/20 text-[#6F49D8] dark:text-[#EAE1FF]'
-                : 'border-[#DCEEF7] dark:border-[#273C63] bg-white dark:bg-[#192948] text-[#465A75] dark:text-[#CBE3F7] hover:border-[#9270E8]/50'
-            }`}
           >
-            <Star className={`w-3.5 h-3.5 ${starred ? 'fill-[#9270E8] text-[#9270E8] dark:fill-[#A78BFA] dark:text-[#A78BFA]' : ''}`} />
-            <span>{starred ? 'Favorito' : 'Favoritar'}</span>
-          </button>
+            {starred ? 'Favorito' : 'Favoritar'}
+          </StaloButton>
         </div>
       </div>
 
-      {/* Dedicated Workspace Area */}
+      {/* Dedicated Workspace Area — strictly isolated via data-glass-skip so artworks, previews, PDFs, and exports are never distorted */}
       <WorkspaceErrorBoundary
         toolId={`${activeTool.id}_${retryKey}`}
         toolName={activeTool.name}
         onRetryReset={() => setRetryKey((k) => k + 1)}
       >
         <Suspense fallback={<WorkspaceFallback toolName={activeTool.name} />}>
-          <div key={retryKey}>{renderToolContent()}</div>
+          <div key={retryKey} data-glass-skip="">
+            {renderToolContent()}
+          </div>
         </Suspense>
       </WorkspaceErrorBoundary>
     </div>

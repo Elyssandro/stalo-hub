@@ -22,6 +22,8 @@ import { HUB_TOOLS, resolveEffectiveAvailability } from '../../core/catalog/tool
 import { useHub } from '../../context/HubContext';
 import { HubLogo } from './HubLogo';
 import { PWAInstallButton } from '../PWAInstallButton';
+import { LiquiGlass } from '@liqui-design/glass';
+import { StaloButton } from '../ui/StaloGlass';
 
 interface HubSidebarProps {
   mobileOpen: boolean;
@@ -57,6 +59,7 @@ export const HubSidebar: React.FC<HubSidebarProps> = ({ mobileOpen, onCloseMobil
     activeSection,
     activeTool,
     settings,
+    appearanceState,
     updateSettings,
     navigateSection,
     openTool,
@@ -66,6 +69,7 @@ export const HubSidebar: React.FC<HubSidebarProps> = ({ mobileOpen, onCloseMobil
   } = useHub();
 
   const collapsed = settings.sidebarCollapsed;
+  const isGlass = appearanceState.effective !== 'classic';
   const [hoveredItem, setHoveredItem] = useState<HubSectionId | null>(null);
 
   const getCategoryQuickTools = (catId: HubSectionId) =>
@@ -79,17 +83,21 @@ export const HubSidebar: React.FC<HubSidebarProps> = ({ mobileOpen, onCloseMobil
     <>
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 bg-[#0A162E]/60 backdrop-blur-xs md:hidden"
+          className="fixed inset-0 z-40 bg-[#0A162E]/55 backdrop-blur-sm md:hidden"
           onClick={onCloseMobile}
         />
       )}
 
       <aside
-        className={`fixed md:sticky top-0 left-0 z-50 h-screen md:h-auto md:self-stretch shrink-0 flex flex-col bg-white dark:bg-[#121E36] sm:md:rounded-l-[30px] lg:md:rounded-l-[34px] transition-[transform,width] duration-200 ease-out ${
+        className={`fixed md:sticky top-0 left-0 z-50 h-screen md:h-auto md:self-stretch shrink-0 flex flex-col ${
+          isGlass
+            ? 'bg-white/65 dark:bg-[#0F1B33]/70 backdrop-blur-2xl md:bg-transparent md:dark:bg-transparent md:backdrop-blur-none'
+            : 'bg-white dark:bg-[#121E36]'
+        } sm:md:rounded-l-[30px] lg:md:rounded-l-[34px] transition-[transform,width] duration-200 ease-out ${
           collapsed ? 'md:w-[86px]' : 'md:w-64'
         } w-72 ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
       >
-        {/* Top-left Brand Corner (Clean White / Slate Corner mirroring the reference) */}
+        {/* Top-left Brand Corner */}
         <div
           className={`flex items-center h-[76px] px-4 shrink-0 ${
             collapsed ? 'justify-center' : 'justify-between'
@@ -117,12 +125,11 @@ export const HubSidebar: React.FC<HubSidebarProps> = ({ mobileOpen, onCloseMobil
           </button>
         </div>
 
-        {/* Colored Baby-Blue / Slate-Blue Vertical Rail */}
+        {/* Colored Baby-Blue / Slate-Blue Vertical Rail (Liqui Glass enhanced) */}
         <div
-          className="flex-1 flex flex-col justify-between min-h-0 rounded-tr-[28px] sm:md:rounded-bl-[30px] lg:md:rounded-bl-[34px] bg-gradient-to-b from-[#DDF2FA] via-[#CBEBF8] to-[#BDE8F5] dark:from-[#172745] dark:via-[#162544] dark:to-[#13203B] border-t border-r border-[#B8E3F2]/70 dark:border-[#253B63]/80 p-3 relative"
+          className="stalo-glass-rail flex-1 flex flex-col justify-between min-h-0 rounded-tr-[28px] sm:md:rounded-bl-[30px] lg:md:rounded-bl-[34px] bg-gradient-to-b from-[#DDF2FA] via-[#CBEBF8] to-[#BDE8F5] dark:from-[#172745] dark:via-[#162544] dark:to-[#13203B] border-t border-r border-[#B8E3F2]/70 dark:border-[#253B63]/80 p-3 relative transition-all duration-200"
           onMouseLeave={() => setHoveredItem(null)}
         >
-          {/* 12 Required Navigation Items */}
           <nav
             className="flex-1 overflow-y-auto md:overflow-visible space-y-1 pr-0.5"
             aria-label="Menu principal"
@@ -159,7 +166,11 @@ export const HubSidebar: React.FC<HubSidebarProps> = ({ mobileOpen, onCloseMobil
                         collapsed ? 'justify-center h-11 px-2' : 'px-3 py-2.5 justify-between'
                       } ${
                         highlighted
-                          ? 'bg-white dark:bg-[#233760] text-[#172554] dark:text-white shadow-[0_6px_18px_-6px_rgba(146,112,232,0.38)]'
+                          ? isGlass
+                            ? 'bg-white/85 dark:bg-[#243B68]/85 backdrop-blur-md text-[#172554] dark:text-white border border-white/85 dark:border-[#8DD4EB]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.9),0_8px_20px_-8px_rgba(146,112,232,0.45)]'
+                            : 'bg-white dark:bg-[#233760] text-[#172554] dark:text-white shadow-[0_6px_18px_-6px_rgba(146,112,232,0.38)]'
+                          : isGlass
+                          ? 'text-[#1E3A5F]/90 dark:text-[#CBE3F7] hover:bg-white/55 dark:hover:bg-white/10 hover:text-[#10203A] dark:hover:text-white'
                           : 'text-[#1E3A5F]/85 dark:text-[#CBE3F7] hover:bg-white/60 dark:hover:bg-[#1E3156] hover:text-[#10203A] dark:hover:text-white'
                       }`}
                     >
@@ -191,40 +202,82 @@ export const HubSidebar: React.FC<HubSidebarProps> = ({ mobileOpen, onCloseMobil
                       )}
                     </button>
 
-                    {/* Floating Popover Card on Collapsed Desktop Hover (matches reference popover language) */}
+                    {/* Floating Popover Card on Collapsed Desktop Hover */}
                     {collapsed && hoveredItem === item.id && (
                       <div className="hidden md:block absolute left-full top-0 pl-2.5 z-50">
-                        <div className="w-56 rounded-2xl bg-[#9270E8] dark:bg-[#261D4D] text-white p-2.5 shadow-xl border border-white/20 dark:border-[#9270E8]/40 space-y-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigateSection(item.id);
-                              setHoveredItem(null);
-                            }}
-                            className="w-full text-left px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold flex items-center justify-between transition-colors cursor-pointer"
+                        {isGlass ? (
+                          <LiquiGlass
+                            radius={18}
+                            blur={1.8}
+                            frost={0.6}
+                            refraction={70}
+                            bezel={18}
+                            className="w-56 block"
+                            contentClassName="p-2.5 space-y-1 bg-[#9270E8]/85 dark:bg-[#231947]/88 text-white"
                           >
-                            <span className="truncate">{item.label}</span>
-                            <span className="text-[10px] opacity-90">Abrir</span>
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigateSection(item.id);
+                                setHoveredItem(null);
+                              }}
+                              className="w-full text-left px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold flex items-center justify-between transition-colors cursor-pointer"
+                            >
+                              <span className="truncate">{item.label}</span>
+                              <span className="text-[10px] opacity-90">Abrir</span>
+                            </button>
 
-                          {quickTools.length > 0 && (
-                            <div className="pt-1 border-t border-white/15 space-y-0.5">
-                              {quickTools.map((tool) => (
-                                <button
-                                  key={tool.id}
-                                  type="button"
-                                  onClick={() => {
-                                    openTool(tool);
-                                    setHoveredItem(null);
-                                  }}
-                                  className="w-full text-left px-2.5 py-1 rounded-lg hover:bg-white/15 text-[11px] font-medium text-white/95 truncate transition-colors cursor-pointer block"
-                                >
-                                  {tool.name}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                        </div>
+                            {quickTools.length > 0 && (
+                              <div className="pt-1 border-t border-white/15 space-y-0.5">
+                                {quickTools.map((tool) => (
+                                  <button
+                                    key={tool.id}
+                                    type="button"
+                                    onClick={() => {
+                                      openTool(tool);
+                                      setHoveredItem(null);
+                                    }}
+                                    className="w-full text-left px-2.5 py-1 rounded-lg hover:bg-white/15 text-[11px] font-medium text-white/95 truncate transition-colors cursor-pointer block"
+                                  >
+                                    {tool.name}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </LiquiGlass>
+                        ) : (
+                          <div className="w-56 rounded-2xl bg-[#9270E8] dark:bg-[#261D4D] text-white p-2.5 shadow-xl border border-white/20 dark:border-[#9270E8]/40 space-y-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigateSection(item.id);
+                                setHoveredItem(null);
+                              }}
+                              className="w-full text-left px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold flex items-center justify-between transition-colors cursor-pointer"
+                            >
+                              <span className="truncate">{item.label}</span>
+                              <span className="text-[10px] opacity-90">Abrir</span>
+                            </button>
+
+                            {quickTools.length > 0 && (
+                              <div className="pt-1 border-t border-white/15 space-y-0.5">
+                                {quickTools.map((tool) => (
+                                  <button
+                                    key={tool.id}
+                                    type="button"
+                                    onClick={() => {
+                                      openTool(tool);
+                                      setHoveredItem(null);
+                                    }}
+                                    className="w-full text-left px-2.5 py-1 rounded-lg hover:bg-white/15 text-[11px] font-medium text-white/95 truncate transition-colors cursor-pointer block"
+                                  >
+                                    {tool.name}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -247,24 +300,25 @@ export const HubSidebar: React.FC<HubSidebarProps> = ({ mobileOpen, onCloseMobil
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => updateSettings({ sidebarCollapsed: !collapsed })}
-              className={`hidden md:flex items-center justify-center gap-2 rounded-2xl bg-[#9270E8] hover:bg-[#7F5CE0] text-white text-xs font-semibold transition-colors cursor-pointer shadow-[0_10px_22px_-8px_rgba(146,112,232,0.7)] ${
-                collapsed ? 'w-11 h-11 mx-auto' : 'w-full h-10 px-3'
-              }`}
-              title={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
-              aria-label={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
-            >
-              {collapsed ? (
-                <PanelLeftOpen className="w-[18px] h-[18px]" />
-              ) : (
-                <>
-                  <PanelLeftClose className="w-4 h-4" />
-                  <span className="whitespace-nowrap">Modo compacto</span>
-                </>
-              )}
-            </button>
+            <div className="hidden md:flex justify-center">
+              <StaloButton
+                variant="primary"
+                size="md"
+                onClick={() => updateSettings({ sidebarCollapsed: !collapsed })}
+                className={collapsed ? 'w-11 h-11 px-0 rounded-2xl' : 'w-full h-10 rounded-2xl'}
+                title={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
+                aria-label={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
+                icon={
+                  collapsed ? (
+                    <PanelLeftOpen className="w-[18px] h-[18px]" />
+                  ) : (
+                    <PanelLeftClose className="w-4 h-4" />
+                  )
+                }
+              >
+                {!collapsed && <span className="whitespace-nowrap">Modo compacto</span>}
+              </StaloButton>
+            </div>
           </div>
         </div>
       </aside>

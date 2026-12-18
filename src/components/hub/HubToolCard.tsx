@@ -26,8 +26,9 @@ export const HubToolCard: React.FC<HubToolCardProps> = ({
   compact,
   showCategory = true,
 }) => {
-  const { aiApiReady, openTool, toggleFavorite, isFavorite, settings } = useHub();
+  const { aiApiReady, openTool, toggleFavorite, isFavorite, settings, appearanceState } = useHub();
   const isCompact = compact ?? settings.compactCards;
+  const isGlass = appearanceState.effective !== 'classic';
   const effectiveAvailability = resolveEffectiveAvailability(tool, aiApiReady);
   const category = getCategoryMeta(tool.category);
   const starred = isFavorite(tool.id);
@@ -47,8 +48,8 @@ export const HubToolCard: React.FC<HubToolCardProps> = ({
         }
       }}
       className={`group rounded-[22px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hover:border-[#9270E8] hub-card-shadow transition-all cursor-pointer flex flex-col justify-between ${
-        isCompact ? 'p-4 gap-3' : 'p-5 gap-3.5'
-      } ${!isAvailable ? 'opacity-80 hover:opacity-100' : ''}`}
+        isGlass ? 'stalo-glass-surface stalo-glass-interactive' : ''
+      } ${isCompact ? 'p-4 gap-3' : 'p-5 gap-3.5'} ${!isAvailable ? 'opacity-80 hover:opacity-100' : ''}`}
     >
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-2">

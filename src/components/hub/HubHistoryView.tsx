@@ -3,14 +3,21 @@ import { ArrowRight, CheckCircle2, Clock, FolderOpen, Trash2, AlertCircle } from
 import { getCategoryMeta, getToolById } from '../../core/catalog/toolCatalog';
 import { useHub } from '../../context/HubContext';
 import { HubIcon } from './HubIcon';
+import { StaloButton, StaloPanel, StaloSlideToConfirm, useStaloToast } from '../ui/StaloGlass';
 
 export const HubHistoryView: React.FC = () => {
   const { history, totalFilesProcessed, openTool, clearHistory, navigateSection } = useHub();
+  const { toast } = useStaloToast();
   const [confirmClear, setConfirmClear] = useState(false);
 
   const handleConfirmClear = async () => {
     await clearHistory();
     setConfirmClear(false);
+    toast({
+      title: 'Histórico limpo',
+      description: 'Os registros locais de atividades foram removidos.',
+      variant: 'success',
+    });
   };
 
   return (
@@ -25,45 +32,38 @@ export const HubHistoryView: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <span className="text-xs font-mono tabular-nums text-[#5B6D85] dark:text-[#8DD4EB] font-semibold">
             {history.length} registro(s) · {totalFilesProcessed} arquivo(s)
           </span>
 
           {history.length > 0 && !confirmClear && (
-            <button
-              type="button"
+            <StaloButton
+              variant="secondary"
+              size="sm"
+              icon={<Trash2 className="w-3.5 h-3.5 text-rose-500" />}
               onClick={() => setConfirmClear(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#DCEEF7] dark:border-[#273C63] bg-white dark:bg-[#192948] hover:border-rose-500/40 text-xs font-semibold text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
+              className="text-rose-600 dark:text-rose-400"
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Limpar histórico</span>
-            </button>
+              Limpar histórico
+            </StaloButton>
           )}
 
           {confirmClear && (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleConfirmClear}
-                className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer"
-              >
-                Confirmar limpeza
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmClear(false)}
-                className="px-3 py-1.5 rounded-xl border border-[#DCEEF7] dark:border-[#273C63] text-xs font-medium text-[#5B6D85] dark:text-[#9FB4CF] cursor-pointer"
-              >
-                Cancelar
-              </button>
-            </div>
+            <StaloSlideToConfirm
+              label="Deslize para limpar histórico"
+              pendingLabel="Limpando..."
+              successLabel="Limpo"
+              destructive
+              onCancel={() => setConfirmClear(false)}
+              onConfirm={handleConfirmClear}
+            />
           )}
         </div>
       </div>
 
       {history.length === 0 ? (
-        <div className="rounded-[24px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hub-card-shadow p-10 text-center space-y-3">
+        <StaloPanel className="p-10 text-center space-y-3">
           <div className="w-12 h-12 rounded-2xl mx-auto bg-[#DDF2FA] dark:bg-[#22355B] flex items-center justify-center text-[#9270E8] dark:text-[#8DD4EB]">
             <Clock className="w-6 h-6" />
           </div>
@@ -73,16 +73,18 @@ export const HubHistoryView: React.FC = () => {
           <p className="text-xs text-[#5B6D85] dark:text-[#9FB4CF] max-w-md mx-auto leading-relaxed">
             Suas ações recentes em ferramentas aparecem automaticamente aqui (apenas metadados locais; nenhum arquivo pesado é retido em disco).
           </p>
-          <button
-            type="button"
-            onClick={() => navigateSection('todas_ferramentas')}
-            className="px-4 py-2.5 rounded-xl bg-[#9270E8] hover:bg-[#7F5CE0] text-white text-xs font-semibold cursor-pointer"
-          >
-            Abrir catálogo
-          </button>
-        </div>
+          <div className="pt-1 flex justify-center">
+            <StaloButton
+              variant="primary"
+              size="md"
+              onClick={() => navigateSection('todas_ferramentas')}
+            >
+              Abrir catálogo
+            </StaloButton>
+          </div>
+        </StaloPanel>
       ) : (
-        <div className="rounded-[24px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hub-card-shadow divide-y divide-[#EDF6FB] dark:divide-[#24395E] overflow-hidden">
+        <StaloPanel className="divide-y divide-[#EDF6FB] dark:divide-[#24395E] overflow-hidden">
           {history.map((entry) => {
             const tool = getToolById(entry.toolId);
             const category = getCategoryMeta(entry.category);
@@ -97,7 +99,7 @@ export const HubHistoryView: React.FC = () => {
             return (
               <div
                 key={entry.id}
-                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F5FAFD] dark:hover:bg-[#1F3257]/70 transition-colors"
+                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#F5FAFD]/70 dark:hover:bg-[#1F3257]/55 transition-colors"
               >
                 <div className="flex items-start sm:items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-[#EAE1FF] dark:bg-[#9270E8]/22 flex items-center justify-center text-[#6F49D8] dark:text-[#C4B5FD] shrink-0">
@@ -156,20 +158,21 @@ export const HubHistoryView: React.FC = () => {
                   </span>
 
                   {tool && (
-                    <button
-                      type="button"
+                    <StaloButton
+                      variant="secondary"
+                      size="sm"
+                      icon={<ArrowRight className="w-3.5 h-3.5" />}
+                      iconPosition="end"
                       onClick={() => openTool(tool)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#EAE1FF] dark:bg-[#9270E8]/22 hover:bg-[#DDD0FF] dark:hover:bg-[#9270E8]/35 text-xs font-bold text-[#6F49D8] dark:text-[#EAE1FF] transition-colors cursor-pointer"
                     >
-                      <span>Abrir</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
+                      Abrir
+                    </StaloButton>
                   )}
                 </div>
               </div>
             );
           })}
-        </div>
+        </StaloPanel>
       )}
     </div>
   );

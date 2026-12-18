@@ -140,8 +140,12 @@ export interface HubSessionArtifact {
   downloadUrl: string;
 }
 
+export type AppearanceMode = 'classic' | 'liquid' | 'liquid-webgl';
+
 export interface HubSettings {
   theme: 'dark' | 'light';
+  appearance: AppearanceMode;
+  glassIntensity: number;
   language: 'pt-BR';
   sidebarCollapsed: boolean;
   saveHistory: boolean;

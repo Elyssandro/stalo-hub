@@ -12,12 +12,9 @@ import { HubSettingsView } from './components/hub/HubSettingsView';
 import { AdminDashboardView } from './components/admin/AdminDashboardView';
 import { HubAboutView } from './components/hub/HubAboutView';
 import { OfflineBanner, PWAUpdateToast } from './components/PWAStatusBanners';
+import { StaloToastProvider, StaloToaster } from './components/ui/StaloGlass';
+import { GlassStyles } from './components/liquid-glass/glass-layer';
 import { HubCategoryId } from './types/hub';
-
-
-
-
-
 
 const CATEGORY_SECTIONS: HubCategoryId[] = [
   'estudios',
@@ -30,7 +27,7 @@ const CATEGORY_SECTIONS: HubCategoryId[] = [
 ];
 
 function HubShell() {
-  const { activeSection, activeTool } = useHub();
+  const { activeSection, activeTool, appearanceState } = useHub();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const renderMainContent = () => {
@@ -71,7 +68,8 @@ function HubShell() {
 
   return (
     <div className="min-h-screen hub-canvas-bg text-[var(--tx)] p-0 sm:p-3 lg:p-5 flex flex-col transition-colors duration-200">
-      <div className="flex-1 w-full max-w-[1440px] mx-auto bg-white dark:bg-[#121E36] sm:rounded-[30px] lg:rounded-[34px] border border-white/80 dark:border-[#24385D]/80 hub-shell-shadow flex flex-col md:flex-row relative">
+      {appearanceState.effective === 'liquid-webgl' && <GlassStyles />}
+      <div className="stalo-shell flex-1 w-full max-w-[1440px] mx-auto bg-white dark:bg-[#121E36] sm:rounded-[30px] lg:rounded-[34px] border border-white/80 dark:border-[#24385D]/80 hub-shell-shadow flex flex-col md:flex-row relative transition-all duration-200">
         <HubSidebar
           mobileOpen={mobileMenuOpen}
           onCloseMobile={() => setMobileMenuOpen(false)}
@@ -88,6 +86,7 @@ function HubShell() {
       </div>
 
       <PWAUpdateToast />
+      <StaloToaster />
     </div>
   );
 }
@@ -96,7 +95,9 @@ export default function App() {
   return (
     <AuthProvider>
       <HubProvider>
-        <HubShell />
+        <StaloToastProvider>
+          <HubShell />
+        </StaloToastProvider>
       </HubProvider>
     </AuthProvider>
   );
