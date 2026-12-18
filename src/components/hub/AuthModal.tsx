@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { UserRole } from '../../types';
-import { Lock, Mail, User, AlertTriangle } from 'lucide-react';
+import { Lock, Mail, User, AlertTriangle, Sparkles } from 'lucide-react';
 import { StaloButton, StaloModal, StaloTabs } from '../ui/StaloGlass';
+import { HubLogo } from './HubLogo';
 
 const ROLES: UserRole[] = [
   'Designer Gráfico',
@@ -116,14 +117,31 @@ export const AuthModal: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="space-y-5 pt-1">
-          <div className="text-center space-y-1">
-            <h3 className="text-2xl font-extrabold text-[#10203A] dark:text-white">
-              {tab === 'login' ? 'Entrar no Stalo Hub' : 'Criar conta gratuita'}
+        <div className="space-y-5 pt-1 relative">
+          {/* Subtle premium aurora header accent */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-6 inset-x-4 h-28 rounded-full blur-3xl opacity-30"
+            style={{
+              background:
+                'radial-gradient(circle, var(--ac, #9270E8) 0%, rgba(141,212,235,0.6) 60%, transparent 100%)',
+            }}
+          />
+
+          <div className="relative text-center space-y-2 flex flex-col items-center">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-2xl bg-[var(--ac-soft)] border border-[var(--ac,#9270E8)]/20 mb-0.5">
+              <HubLogo compact />
+              <span className="text-[11px] font-extrabold tracking-wide text-[var(--ac,#9270E8)] inline-flex items-center gap-1">
+                <Sparkles className="w-3 h-3" />
+                STALO HUB
+              </span>
+            </div>
+            <h3 className="text-2xl font-extrabold text-[#10203A] dark:text-white tracking-tight">
+              {tab === 'login' ? 'Entrar na sua conta' : 'Criar conta gratuita'}
             </h3>
-            <p className="text-xs text-[#5B6D85] dark:text-[#9FB4CF]">
+            <p className="text-xs text-[#5B6D85] dark:text-[#9FB4CF] max-w-xs">
               {tab === 'login'
-                ? 'Acesse seu painel e histórico de produção gráfica'
+                ? 'Acesse seu painel, preferências e histórico de produção gráfica'
                 : 'Desbloqueie até 30 operações diárias e arquivos de até 100MB'}
             </p>
           </div>
@@ -160,7 +178,7 @@ export const AuthModal: React.FC = () => {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Ex: Carlos Silva"
-                      className="w-full h-11 pl-10 pr-4 rounded-xl bg-[#F4F9FC]/80 dark:bg-[#192948]/80 border border-[#DCEEF7] dark:border-[#273B61] text-xs sm:text-sm text-[#10203A] dark:text-white focus:outline-hidden focus:border-[#9270E8]"
+                      className="w-full h-12 pl-10 pr-4 rounded-2xl bg-[#F4F9FC]/85 dark:bg-[#192948]/85 border border-[#DCEEF7] dark:border-[#273B61] text-base sm:text-sm text-[#10203A] dark:text-white focus:outline-hidden focus:border-[var(--ac,#9270E8)] transition-colors"
                     />
                   </div>
                 </div>
@@ -172,7 +190,7 @@ export const AuthModal: React.FC = () => {
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value as UserRole)}
-                    className="w-full h-11 px-3 rounded-xl bg-[#F4F9FC]/80 dark:bg-[#192948]/80 border border-[#DCEEF7] dark:border-[#273B61] text-xs sm:text-sm text-[#10203A] dark:text-white focus:outline-hidden focus:border-[#9270E8]"
+                    className="w-full h-12 px-3 rounded-2xl bg-[#F4F9FC]/85 dark:bg-[#192948]/85 border border-[#DCEEF7] dark:border-[#273B61] text-base sm:text-sm text-[#10203A] dark:text-white focus:outline-hidden focus:border-[var(--ac,#9270E8)] transition-colors"
                   >
                     {ROLES.map((r) => (
                       <option key={r} value={r}>
@@ -196,7 +214,7 @@ export const AuthModal: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="seu.email@empresa.com"
-                  className="w-full h-11 pl-10 pr-4 rounded-xl bg-[#F4F9FC]/80 dark:bg-[#192948]/80 border border-[#DCEEF7] dark:border-[#273B61] text-xs sm:text-sm text-[#10203A] dark:text-white focus:outline-hidden focus:border-[#9270E8]"
+                  className="w-full h-12 pl-10 pr-4 rounded-2xl bg-[#F4F9FC]/85 dark:bg-[#192948]/85 border border-[#DCEEF7] dark:border-[#273B61] text-base sm:text-sm text-[#10203A] dark:text-white focus:outline-hidden focus:border-[var(--ac,#9270E8)] transition-colors"
                 />
               </div>
             </div>
@@ -214,7 +232,7 @@ export const AuthModal: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full h-11 pl-10 pr-4 rounded-xl bg-[#F4F9FC]/80 dark:bg-[#192948]/80 border border-[#DCEEF7] dark:border-[#273B61] text-xs sm:text-sm text-[#10203A] dark:text-white focus:outline-hidden focus:border-[#9270E8]"
+                  className="w-full h-12 pl-10 pr-4 rounded-2xl bg-[#F4F9FC]/85 dark:bg-[#192948]/85 border border-[#DCEEF7] dark:border-[#273B61] text-base sm:text-sm text-[#10203A] dark:text-white focus:outline-hidden focus:border-[var(--ac,#9270E8)] transition-colors"
                 />
               </div>
             </div>

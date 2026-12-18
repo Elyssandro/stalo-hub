@@ -83,6 +83,17 @@ export function detectGraphicsCapabilities(): GraphicsCapabilities {
         isLowPowerOrSoftware = true;
       }
 
+      // Heuristic for low-power mobile/entry-level devices
+      try {
+        const cores = navigator.hardwareConcurrency || 8;
+        const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+        if (cores <= 4 || (typeof mem === 'number' && mem <= 3)) {
+          isLowPowerOrSoftware = true;
+        }
+      } catch {
+        // Ignore
+      }
+
       // Quick shader sanity check so broken drivers trigger clean fallback
       const vs = gl.createShader(gl.VERTEX_SHADER);
       if (vs) {
@@ -122,8 +133,24 @@ export interface ResolvedAppearance {
   capabilities: GraphicsCapabilities;
 }
 
-export function resolveEffectiveAppearance(requested: AppearanceMode): ResolvedAppearance {
+export function resolveEffectiveAppearance(
+  requested: AppearanceMode,
+  reduceEffects = false
+): ResolvedAppearance {
   const capabilities = detectGraphicsCapabilities();
+
+  if (reduceEffects) {
+    return {
+      requested,
+      effective: 'classic',
+      fallbackActive: requested !== 'classic',
+      fallbackReason:
+        requested !== 'classic'
+          ? 'Modo de redução de efeitos visuais ativo para máximo desempenho.'
+          : null,
+      capabilities,
+    };
+  }
 
   if (requested === 'classic') {
     return {
@@ -149,13 +176,14 @@ export function resolveEffectiveAppearance(requested: AppearanceMode): ResolvedA
       };
     }
 
-    if (capabilities.reducedMotion) {
+    if (capabilities.reducedMotion || capabilities.isLowPowerOrSoftware) {
       return {
         requested,
         effective: 'liquid',
         fallbackActive: true,
-        fallbackReason:
-          'Movimento reduzido ativo nas preferências do sistema. Usando Liquid Glass suave para maior conforto visual.',
+        fallbackReason: capabilities.reducedMotion
+          ? 'Movimento reduzido ativo nas preferências do sistema. Usando Liquid Glass suave para maior conforto visual.'
+          : 'Dispositivo com perfil econômico detectado. Aplicando Liquid Glass otimizado para manter fluidez.',
         capabilities,
       };
     }

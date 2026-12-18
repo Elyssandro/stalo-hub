@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { CardItem } from '../types/card';
 import { processImageFiles } from '../utils/zipHandler';
+import { toast } from '../../../components/liqui/toast';
 
 interface DuplexPairingModalProps {
   isOpen: boolean;
@@ -92,9 +93,13 @@ export const DuplexPairingModal: React.FC<DuplexPairingModalProps> = ({
 
     if (pairedCount > 0) {
       onBatchUpdateCards(updated);
-      alert(`${pairedCount} carta(s) vinculada(s) automaticamente com base no nome do arquivo!`);
+      toast.success('Pareamento concluído', {
+        description: `${pairedCount} carta(s) vinculada(s) automaticamente pelo nome do arquivo.`,
+      });
     } else {
-      alert('Nenhuma correspondência óbvia de nome encontrada (ex: "Nome_Frente" e "Nome_Verso"). Você pode selecionar os versos manualmente na lista abaixo.');
+      toast.info('Nenhuma correspondência automática', {
+        description: 'Nenhuma correspondência óbvia encontrada (ex: "Nome_Frente" e "Nome_Verso"). Selecione manualmente abaixo.',
+      });
     }
   };
 
@@ -117,7 +122,7 @@ export const DuplexPairingModal: React.FC<DuplexPairingModalProps> = ({
         }
       }
     } catch (err: any) {
-      alert(err.message || 'Erro ao carregar imagem de verso.');
+      toast.error('Erro ao carregar verso', { description: err.message || 'Erro ao carregar imagem de verso.' });
     } finally {
       if (uploadBackInputRef.current) uploadBackInputRef.current.value = '';
     }

@@ -5,6 +5,8 @@ import {
   CheckCircle2,
   Clock,
   Loader2,
+  Maximize2,
+  Minimize2,
   RefreshCw,
   Star,
 } from 'lucide-react';
@@ -150,6 +152,8 @@ export const HubToolWorkspace: React.FC = () => {
     isFavorite,
     toggleFavorite,
     recordToolActivity,
+    focusMode,
+    toggleFocusMode,
   } = useHub();
 
   if (!activeTool) return null;
@@ -317,34 +321,35 @@ export const HubToolWorkspace: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 sm:space-y-5 min-w-0">
       {/* Unified Tool Workspace Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 pb-3.5 border-b border-[#DCEEF7] dark:border-[#24395E]">
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 max-w-full">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-3 border-b border-[#DCEEF7] dark:border-[#24395E]">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <StaloButton
             variant="secondary"
             size="sm"
-            icon={<ArrowLeft className="w-3.5 h-3.5 text-[#9270E8] dark:text-[#A78BFA]" />}
+            icon={<ArrowLeft className="w-3.5 h-3.5 text-[var(--ac,#9270E8)]" />}
             onClick={closeTool}
+            className="min-h-[40px] sm:min-h-[34px] shrink-0"
           >
             Voltar
           </StaloButton>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 text-xs text-[#5B6D85] dark:text-[#9FB4CF] truncate">
-            <span className="hidden md:inline">STALO HUB</span>
-            <span className="hidden md:inline">/</span>
-            <span className="hidden sm:inline truncate">{category.title}</span>
-            <span className="hidden sm:inline">/</span>
-            <span className="font-bold text-[#10203A] dark:text-white inline-flex items-center gap-1.5 truncate">
-              <HubIcon name={activeTool.iconName} className="w-3.5 h-3.5 text-[#9270E8] dark:text-[#A78BFA] shrink-0" />
+          <div className="flex items-center gap-1.5 sm:gap-2 text-xs text-[#5B6D85] dark:text-[#9FB4CF] min-w-0">
+            <span className="hidden lg:inline shrink-0">STALO HUB</span>
+            <span className="hidden lg:inline shrink-0">/</span>
+            <span className="hidden md:inline truncate">{category.title}</span>
+            <span className="hidden md:inline shrink-0">/</span>
+            <span className="font-bold text-[#10203A] dark:text-white inline-flex items-center gap-1.5 min-w-0">
+              <HubIcon name={activeTool.iconName} className="w-3.5 h-3.5 text-[var(--ac,#9270E8)] shrink-0" />
               <span className="truncate">{activeTool.name}</span>
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <span
-            className={`inline-flex items-center gap-1 text-xs font-semibold whitespace-nowrap ${
+            className={`hidden sm:inline-flex items-center gap-1 text-xs font-semibold whitespace-nowrap ${
               effectiveAvailability === 'disponivel'
                 ? 'text-[#1B7F6B] dark:text-[#8DD4EB]'
                 : effectiveAvailability === 'indisponivel'
@@ -371,12 +376,24 @@ export const HubToolWorkspace: React.FC = () => {
           </span>
 
           <StaloButton
+            variant={focusMode ? 'primary' : 'secondary'}
+            size="sm"
+            icon={focusMode ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            onClick={toggleFocusMode}
+            title={focusMode ? 'Sair do Modo Foco' : 'Modo Foco (produção sem distrações)'}
+            className="min-h-[40px] sm:min-h-[34px]"
+          >
+            <span className="hidden sm:inline">{focusMode ? 'Sair do Foco' : 'Modo Foco'}</span>
+          </StaloButton>
+
+          <StaloButton
             variant={starred ? 'primary' : 'secondary'}
             size="sm"
             icon={<Star className={`w-3.5 h-3.5 ${starred ? 'fill-current' : ''}`} />}
             onClick={() => toggleFavorite(activeTool.id)}
+            className="min-h-[40px] sm:min-h-[34px]"
           >
-            {starred ? 'Favorito' : 'Favoritar'}
+            <span className="hidden xs:inline sm:inline">{starred ? 'Favorito' : 'Favoritar'}</span>
           </StaloButton>
         </div>
       </div>

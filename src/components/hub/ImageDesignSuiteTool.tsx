@@ -34,6 +34,7 @@ import {
 import { createZipFromEntries } from '../../lib/pdfOfficeConverters';
 import { ImageDesignToolMode } from '../../types/hub';
 import { useHub } from '../../context/HubContext';
+import { BeforeAfterCompare } from '../ui/BeforeAfterCompare';
 
 interface ImageDesignSuiteToolProps {
   mode: ImageDesignToolMode;
@@ -1499,7 +1500,7 @@ export const ImageDesignSuiteTool: React.FC<ImageDesignSuiteToolProps> = ({
           )
         ) : outputs.length > 0 ? (
           <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
                 <CheckCircle2 className="w-4 h-4" />
                 <span>{outputs.length} arquivo(s) processado(s)</span>
@@ -1508,13 +1509,25 @@ export const ImageDesignSuiteTool: React.FC<ImageDesignSuiteToolProps> = ({
                 <a
                   href={zipUrl}
                   download={`imagens_stalo_${Date.now()}.zip`}
-                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>Baixar tudo (.ZIP)</span>
                 </a>
               )}
             </div>
+
+            {/* Interactive Before/After Comparator when original & processed image exist */}
+            {images[0] && outputs[0] && (mode === 'compress' || mode === 'crop' || mode === 'rotate' || mode === 'presets') && (
+              <BeforeAfterCompare
+                beforeSrc={images[0].previewUrl}
+                afterSrc={outputs[0].previewUrl}
+                beforeLabel="Original"
+                afterLabel="Resultado"
+                beforeMeta={`${images[0].width}×${images[0].height} · ${formatBytes(images[0].file.size)}`}
+                afterMeta={`${outputs[0].width}×${outputs[0].height} · ${formatBytes(outputs[0].newBytes)}`}
+              />
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {outputs.map((out, i) => {
@@ -1556,7 +1569,7 @@ export const ImageDesignSuiteTool: React.FC<ImageDesignSuiteToolProps> = ({
                       <a
                         href={out.previewUrl}
                         download={out.name}
-                        className="w-full py-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
+                        className="w-full min-h-[42px] py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Baixar imagem</span>

@@ -32,6 +32,41 @@ import { cn } from '@/src/lib/utils';
 export const ToastProvider = BaseToast.Provider;
 export const useToast = BaseToast.useToastManager;
 
+type ToastManagerApi = ReturnType<typeof BaseToast.useToastManager>;
+let activeToastManager: ToastManagerApi | null = null;
+
+interface ImperativeToastOptions {
+  description?: string;
+  timeout?: number;
+}
+
+function dispatchToast(
+  title: string,
+  type: 'info' | 'success' | 'warning' | 'error',
+  options?: ImperativeToastOptions
+) {
+  if (!activeToastManager) return;
+  activeToastManager.add({
+    title,
+    description: options?.description,
+    type,
+    timeout: options?.timeout ?? 4000,
+  });
+}
+
+export const toast = {
+  info: (title: string, options?: ImperativeToastOptions) =>
+    dispatchToast(title, 'info', options),
+  success: (title: string, options?: ImperativeToastOptions) =>
+    dispatchToast(title, 'success', options),
+  warning: (title: string, options?: ImperativeToastOptions) =>
+    dispatchToast(title, 'warning', options),
+  error: (title: string, options?: ImperativeToastOptions) =>
+    dispatchToast(title, 'error', options),
+  danger: (title: string, options?: ImperativeToastOptions) =>
+    dispatchToast(title, 'error', options),
+};
+
 const TOAST_GLASS = {
   elevated: true,
   radius: 18,
@@ -170,14 +205,24 @@ export function Toaster({
   className,
   ...props
 }: BaseToast.Viewport.Props & { glass?: Partial<LiquiGlassProps> }) {
-  const { toasts } = BaseToast.useToastManager();
+  const manager = BaseToast.useToastManager();
+  const { toasts } = manager;
+
+  React.useEffect(() => {
+    activeToastManager = manager;
+    return () => {
+      if (activeToastManager === manager) {
+        activeToastManager = null;
+      }
+    };
+  }, [manager]);
 
   return (
     <BaseToast.Portal>
       <BaseToast.Viewport
         {...props}
         className={cn(
-          'fixed right-4 bottom-4 z-300 w-[calc(100vw-2rem)] outline-none sm:right-6 sm:bottom-6 sm:w-90',
+          'fixed right-4 bottom-24 z-300 w-[calc(100vw-2rem)] outline-none sm:right-6 sm:bottom-6 sm:w-90',
           className,
         )}
       >

@@ -22,6 +22,35 @@ import {
 import { getToolById, HUB_TOOLS, resolveEffectiveAvailability } from '../core/catalog/toolCatalog';
 import { ResolvedAppearance, resolveEffectiveAppearance } from '../lib/appearanceSupport';
 import { useAuth } from './AuthContext';
+import { toast } from '../components/liqui/toast';
+
+function hexToRgbChannels(hex: string): { r: number; g: number; b: number } {
+  const cleaned = hex.replace('#', '').trim();
+  const full =
+    cleaned.length === 3
+      ? cleaned
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : cleaned;
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) {
+    return { r: 146, g: 112, b: 232 };
+  }
+  return {
+    r: parseInt(full.slice(0, 2), 16),
+    g: parseInt(full.slice(2, 4), 16),
+    b: parseInt(full.slice(4, 6), 16),
+  };
+}
+
+function lightenHex(hex: string, amount = 28): string {
+  const { r, g, b } = hexToRgbChannels(hex);
+  const clamp = (n: number) => Math.max(0, Math.min(255, Math.round(n)));
+  const nr = clamp(r + amount);
+  const ng = clamp(g + amount);
+  const nb = clamp(b + amount);
+  return `#${nr.toString(16).padStart(2, '0')}${ng.toString(16).padStart(2, '0')}${nb.toString(16).padStart(2, '0')}`;
+}
 
 interface HubContextValue {
   activeSection: HubSectionId;
@@ -38,6 +67,11 @@ interface HubContextValue {
   notifications: HubNotification[];
   storageStats: { usedBytes: number; quotaBytes: number | null };
   sessionArtifacts: HubSessionArtifact[];
+  focusMode: boolean;
+  setFocusMode: (enabled: boolean) => void;
+  toggleFocusMode: () => void;
+  commandPaletteOpen: boolean;
+  setCommandPaletteOpen: (open: boolean) => void;
   navigateSection: (section: HubSectionId) => void;
   openTool: (toolOrId: HubToolDefinition | string) => void;
   closeTool: () => void;
@@ -114,6 +148,12 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     quotaBytes: null,
   });
   const [sessionArtifacts, setSessionArtifacts] = useState<HubSessionArtifact[]>([]);
+  const [focusMode, setFocusMode] = useState<boolean>(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState<boolean>(false);
+
+  const toggleFocusMode = useCallback(() => {
+    setFocusMode((prev) => !prev);
+  }, []);
 
   const refreshStorageStats = useCallback(async () => {
     const stats = await measureLocalStorageUsage();
@@ -142,21 +182,60 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [initialSync, refreshStorageStats]);
 
   const appearanceState = useMemo<ResolvedAppearance>(
-    () => resolveEffectiveAppearance(settings.appearance || 'liquid'),
-    [settings.appearance]
+    () => resolveEffectiveAppearance(settings.appearance || 'liquid', Boolean(settings.reduceEffects)),
+    [settings.appearance, settings.reduceEffects]
   );
 
-  // Sync theme & appearance on documentElement and AuthContext
+  // Sync theme, appearance, accent color, animation scale, and reduce-effects on documentElement
   useEffect(() => {
     const root = document.documentElement;
+    const isLight = settings.theme === 'light';
+    const isMidnight = settings.theme === 'midnight';
+    const accent = settings.accentColor || '#9270E8';
+    const { r, g, b } = hexToRgbChannels(accent);
+    const accentLight = lightenHex(accent, 24);
+    const animScale = settings.reduceEffects
+      ? 0
+      : Math.max(0, Math.min(1.5, (settings.animationIntensity ?? 85) / 100));
+
     root.setAttribute('data-theme', settings.theme);
     root.setAttribute('data-appearance', appearanceState.effective);
     root.setAttribute('data-appearance-requested', appearanceState.requested);
-    root.style.setProperty('--stalo-glass-intensity', String(Math.max(0.25, Math.min(1, (settings.glassIntensity ?? 75) / 100))));
-    root.classList.toggle('dark', settings.theme === 'dark');
-    root.classList.toggle('light', settings.theme === 'light');
-    setThemeMode(settings.theme);
-  }, [settings.theme, settings.glassIntensity, appearanceState.effective, appearanceState.requested, setThemeMode]);
+    root.setAttribute('data-reduce-effects', settings.reduceEffects ? 'true' : 'false');
+
+    root.style.setProperty(
+      '--stalo-glass-intensity',
+      String(settings.reduceEffects ? 0 : Math.max(0.2, Math.min(1, (settings.glassIntensity ?? 75) / 100)))
+    );
+    root.style.setProperty('--stalo-anim-scale', String(animScale));
+    root.style.setProperty('--ac', accent);
+    root.style.setProperty('--ac2', accentLight);
+    root.style.setProperty('--ac-violet', accentLight);
+    root.style.setProperty('--ac-rgb', `${r}, ${g}, ${b}`);
+    root.style.setProperty('--ac-soft', isLight ? `rgba(${r}, ${g}, ${b}, 0.14)` : `rgba(${r}, ${g}, ${b}, 0.2)`);
+    root.style.setProperty('--lq-accent', accent);
+
+    // Midnight inherits Tailwind dark: utilities while applying deeper obsidian tokens via [data-theme="midnight"]
+    root.classList.toggle('dark', !isLight);
+    root.classList.toggle('light', isLight);
+    root.classList.toggle('midnight', isMidnight);
+
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute('content', isMidnight ? '#04060d' : isLight ? '#ddf2fa' : accent);
+    }
+
+    setThemeMode(isLight ? 'light' : 'dark');
+  }, [
+    settings.theme,
+    settings.glassIntensity,
+    settings.accentColor,
+    settings.animationIntensity,
+    settings.reduceEffects,
+    appearanceState.effective,
+    appearanceState.requested,
+    setThemeMode,
+  ]);
 
   // Monitor online/offline state (100% static/local hub)
   useEffect(() => {
@@ -264,7 +343,7 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if(!result.allowed){
         event.preventDefault();event.stopImmediatePropagation();
         if(target instanceof HTMLInputElement)target.value='';
-        if(result.reason)window.alert(result.reason);
+        if(result.reason)toast.warning('Limite do plano', { description: result.reason });
       }
     };
     window.addEventListener('change',validate,true);window.addEventListener('drop',validate,true);
@@ -273,6 +352,7 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const navigateSection = useCallback((section: HubSectionId) => {
     setActiveSection(section);
     setActiveTool(null);
+    setFocusMode(false);
     window.location.hash = section;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
@@ -296,6 +376,7 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const closeTool = useCallback(() => {
     setActiveTool(null);
+    setFocusMode(false);
     window.location.hash = activeSection;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [activeSection]);
@@ -324,6 +405,7 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }): HubSessionArtifact => {
       const tool = getToolById(input.toolId);
       const downloadUrl = URL.createObjectURL(input.blob);
+      const isImage = input.mimeType.startsWith('image/');
       const artifact: HubSessionArtifact = {
         id: `art_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         fileName: input.fileName,
@@ -333,6 +415,7 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toolName: tool?.name || input.toolId,
         createdAt: new Date().toISOString(),
         downloadUrl,
+        thumbnailUrl: isImage ? downloadUrl : undefined,
       };
       setSessionArtifacts((prev) => [artifact, ...prev].slice(0, 60));
       return artifact;
@@ -420,6 +503,11 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         notifications,
         storageStats,
         sessionArtifacts,
+        focusMode,
+        setFocusMode,
+        toggleFocusMode,
+        commandPaletteOpen,
+        setCommandPaletteOpen,
         navigateSection,
         openTool,
         closeTool,

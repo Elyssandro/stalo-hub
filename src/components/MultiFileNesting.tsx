@@ -8,6 +8,7 @@ import {
   NestingResult 
 } from '../lib/nestingUtils';
 import { PdfPageSelectorModal, SelectedPdfPage } from './PdfPageSelectorModal';
+import { ZoomablePreview } from './ui/ZoomablePreview';
 import { 
   Maximize2, 
   Upload, 
@@ -781,15 +782,19 @@ export const MultiFileNesting: React.FC = () => {
               )}
             </div>
 
-            {/* SVG Interactive Render */}
+            {/* SVG Interactive Render with Pinch-Zoom & Fullscreen */}
             {currentSheet ? (
-              <div className="w-full flex justify-center py-2 bg-[#0B1930]/80 rounded-xl border border-[var(--bd)] p-4 overflow-x-auto">
-                <svg
-                  width={svgW}
-                  height={svgH}
-                  viewBox={`0 0 ${sheetWidthCm} ${sheetHeightCm}`}
-                  className="rounded-sm border border-[var(--bd)] bg-[#0B1930] shadow-2xl"
+              <div className="w-full">
+                <ZoomablePreview
+                  title={`Chapa ${currentSheet.sheetIndex} (${sheetWidthCm} × ${sheetHeightCm} cm)`}
+                  subtitle={`${currentSheet.items.length} peças · ${currentSheet.utilizationPercent}% aproveitamento`}
                 >
+                  <svg
+                    width={svgW}
+                    height={svgH}
+                    viewBox={`0 0 ${sheetWidthCm} ${sheetHeightCm}`}
+                    className="max-w-full h-auto rounded-sm border border-[var(--bd)] bg-[#0B1930] shadow-2xl"
+                  >
                   {/* Outer margin border */}
                   <rect
                     x={marginCm}
@@ -843,7 +848,8 @@ export const MultiFileNesting: React.FC = () => {
                       </text>
                     </g>
                   ))}
-                </svg>
+                  </svg>
+                </ZoomablePreview>
               </div>
             ) : (
               <div className="p-8 text-center text-xs text-[var(--mt)]">

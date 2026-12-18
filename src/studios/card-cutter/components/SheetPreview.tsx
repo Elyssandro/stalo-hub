@@ -5,6 +5,8 @@ import {
   ZoomIn,
   ZoomOut,
   Maximize,
+  Maximize2,
+  Minimize2,
   RotateCw,
   Image as ImageIcon,
   FileDown,
@@ -15,6 +17,7 @@ import {
   EyeOff,
   Scissors,
 } from 'lucide-react';
+import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { CardItem, CardPlacement, ImpositionResult, SheetPage, SheetSettings } from '../types/card';
 import { downloadBlob, renderSheetToCanvas } from '../utils/pdfGenerator';
 
@@ -49,8 +52,23 @@ export const SheetPreview: React.FC<SheetPreviewProps> = ({
   const [debouncedBleed, setDebouncedBleed] = useState<number>(100);
   const [isExportingImage, setIsExportingImage] = useState(false);
   const [draggedPlacementIndex, setDraggedPlacementIndex] = useState<number | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsFullscreen(false);
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [isFullscreen]);
 
   // Debounce canvas redraw when moving slider
   useEffect(() => {
@@ -252,15 +270,23 @@ export const SheetPreview: React.FC<SheetPreviewProps> = ({
           </button>
           <button
             onClick={() => setZoomLevel(1)}
-            className="p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition-colors"
+            className="p-2 sm:p-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 transition-colors"
             title="Ajustar à tela"
           >
             <Maximize className="w-4 h-4" />
           </button>
 
           <button
+            onClick={() => setIsFullscreen((v) => !v)}
+            className="p-2 sm:p-1.5 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/30 text-amber-300 transition-colors"
+            title={isFullscreen ? 'Sair da tela cheia' : 'Pré-visualizar folha em tela cheia'}
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+
+          <button
             onClick={onResetAutoLayout}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white transition-colors"
+            className="flex items-center gap-1 px-2.5 py-2 sm:py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white transition-colors"
             title="Reorganizar automaticamente na melhor disposição"
           >
             <RefreshCw className="w-3.5 h-3.5 text-amber-400" />
@@ -397,7 +423,7 @@ export const SheetPreview: React.FC<SheetPreviewProps> = ({
         </div>
 
         {/* Visual Legend */}
-        <div className="flex items-center gap-3 text-[11px] text-neutral-400">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-neutral-400">
           <span className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-sm border-2 border-cyan-400 bg-cyan-400/20 inline-block"></span>
             <span>Linha de Corte (Trim)</span>
@@ -413,25 +439,70 @@ export const SheetPreview: React.FC<SheetPreviewProps> = ({
         </div>
       </div>
 
-      {/* Realistic Interactive Sheet Viewport */}
-      <div className="p-4 sm:p-8 bg-neutral-950 overflow-auto flex items-center justify-center min-h-[580px] relative select-none">
-        <div
-          style={{
-            transform: `scale(${zoomLevel})`,
-            transformOrigin: 'center center',
-            transition: 'transform 0.15s ease-out',
-          }}
-          className="relative shadow-[0_20px_60px_rgba(0,0,0,0.8)] border border-neutral-700 rounded-sm bg-white"
+      {/* Realistic Interactive Sheet Viewport with Pinch-to-Zoom & Fullscreen */}
+      <div
+        data-glass-skip=""
+        className={
+          isFullscreen
+            ? 'fixed inset-0 z-[160] bg-neutral-950/98 pt-safe pb-safe flex flex-col select-none'
+            : 'bg-neutral-950 relative select-none min-h-[360px] sm:min-h-[540px] flex flex-col'
+        }
+      >
+        {isFullscreen && (
+          <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-neutral-800 bg-neutral-900/95 shrink-0">
+            <div className="text-xs text-neutral-200 font-semibold truncate">
+              Folha {currentPage.pageNumber}/{pages.length} · {currentPage.sheetWidthMm}×{currentPage.sheetHeightMm}mm · Pinça para zoom
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsFullscreen(false)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-400 text-neutral-950 text-xs font-bold"
+            >
+              <Minimize2 className="w-4 h-4" />
+              <span>Fechar tela cheia</span>
+            </button>
+          </div>
+        )}
+
+        <TransformWrapper
+          initialScale={1}
+          minScale={0.4}
+          maxScale={4}
+          centerOnInit
+          pinch={{ step: 5 }}
+          wheel={{ disabled: true }}
+          doubleClick={{ mode: 'toggle', step: 1.5 }}
+          panning={{ velocityDisabled: false, excluded: ['button'] }}
         >
-          {/* Real High-Resolution Render Canvas */}
-          <canvas
-            ref={canvasRef}
-            className="block max-w-full max-h-[72vh] object-contain"
-            style={{
-              width: `${currentPage.sheetWidthMm * 2.2}px`,
-              height: `${currentPage.sheetHeightMm * 2.2}px`,
+          <TransformComponent
+            wrapperStyle={{ width: '100%', flex: 1, minHeight: isFullscreen ? '0px' : '360px' }}
+            contentStyle={{
+              width: '100%',
+              minHeight: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '16px',
             }}
-          />
+          >
+            <div
+              style={{
+                transform: `scale(${zoomLevel})`,
+                transformOrigin: 'center center',
+                transition: 'transform 0.15s ease-out',
+              }}
+              className="relative shadow-[0_20px_60px_rgba(0,0,0,0.8)] border border-neutral-700 rounded-sm bg-white max-w-full"
+            >
+              {/* Real High-Resolution Render Canvas */}
+              <canvas
+                ref={canvasRef}
+                className="block max-w-full max-h-[68vh] object-contain"
+                style={{
+                  width: `min(100%, ${currentPage.sheetWidthMm * 2.2}px)`,
+                  height: 'auto',
+                  aspectRatio: `${currentPage.sheetWidthMm} / ${currentPage.sheetHeightMm}`,
+                }}
+              />
 
           {/* Interactive Drag/Swap & Visual Bleed Guide Overlay */}
           <div className="absolute inset-0 pointer-events-auto">
@@ -595,6 +666,8 @@ export const SheetPreview: React.FC<SheetPreviewProps> = ({
             })}
           </div>
         </div>
+          </TransformComponent>
+        </TransformWrapper>
       </div>
 
       {/* Sheet Dimensions & Print Info Footer */}

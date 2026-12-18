@@ -12,6 +12,7 @@ import {
   BookmarkCheck
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { ZoomablePreview } from './ui/ZoomablePreview';
 
 interface SheetPreset {
   id: string;
@@ -510,14 +511,18 @@ export const PaperUtilization: React.FC = () => {
               </span>
             </div>
 
-            {/* SVG Sheet Render */}
-            <div className="w-full flex justify-center py-2 bg-[#0B1930]/60 rounded-xl border border-[var(--bd)] overflow-hidden p-4">
-              <svg
-                width={svgW}
-                height={svgH}
-                viewBox={`0 0 ${sheetW} ${sheetH}`}
-                className="rounded-sm border border-[var(--bd)] bg-[#0B1930] shadow-inner"
+            {/* SVG Sheet Render with Pinch-to-Zoom & Fullscreen */}
+            <div className="w-full">
+              <ZoomablePreview
+                title={`Folha ${sheetW} × ${sheetH} mm`}
+                subtitle={`${best.total} peças · ${utilizationPercent}% aproveitamento`}
               >
+                <svg
+                  width={svgW}
+                  height={svgH}
+                  viewBox={`0 0 ${sheetW} ${sheetH}`}
+                  className="max-w-full h-auto rounded-sm border border-[var(--bd)] bg-[#0B1930] shadow-inner"
+                >
                 {/* Gripper margin (Pinça) on bottom */}
                 <rect
                   x={0}
@@ -622,7 +627,8 @@ export const PaperUtilization: React.FC = () => {
                     })
                   );
                 })()}
-              </svg>
+                </svg>
+              </ZoomablePreview>
             </div>
 
             {/* Diagram Legend */}

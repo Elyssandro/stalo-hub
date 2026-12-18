@@ -35,8 +35,11 @@ import {
   Grid3X3,
   RotateCw,
   AlertCircle,
-  ArrowRightLeft
+  ArrowRightLeft,
+  Maximize2,
+  Minimize2
 } from 'lucide-react';
+import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 
 const PRESETS: GabaritoPreset[] = [
   {
@@ -141,6 +144,7 @@ export const TemplateGenerator: React.FC = () => {
   // Active canvas preview side
   const [activePreviewSide, setActivePreviewSide] = useState<'frente' | 'verso'>('frente');
   const [showGuides, setShowGuides] = useState<boolean>(true);
+  const [isPreviewFullscreen, setIsPreviewFullscreen] = useState<boolean>(false);
   const [cutMarksOnlyFront, setCutMarksOnlyFront] = useState<boolean>(true);
 
   // PDF Page Selection Modal state
@@ -1008,11 +1012,11 @@ export const TemplateGenerator: React.FC = () => {
         <div className="lg:col-span-7 space-y-5">
           {/* Main Visual Display (Canvas + Artwork + Guides) */}
           <div className="bg-[var(--sf)] border border-[var(--bd)] rounded-2xl p-4 md:p-5 flex flex-col items-center">
-            <div className="w-full flex items-center justify-between pb-3 mb-2 border-b border-[var(--bd)] text-xs">
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-[var(--tx)] flex items-center gap-1.5">
-                  <FileCheck2 className="w-4 h-4 text-[#0067f4]" />
-                  {presetTitle}
+            <div className="w-full flex flex-wrap items-center justify-between gap-2 pb-3 mb-2 border-b border-[var(--bd)] text-xs">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="font-bold text-[var(--tx)] flex items-center gap-1.5 truncate">
+                  <FileCheck2 className="w-4 h-4 text-[#0067f4] shrink-0" />
+                  <span className="truncate">{presetTitle}</span>
                 </span>
 
                 {/* Frente / Verso toggle pills */}
@@ -1043,7 +1047,7 @@ export const TemplateGenerator: React.FC = () => {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setShowGuides(!showGuides)}
-                  className="p-1 px-2.5 rounded-lg border border-[var(--bd)] bg-[var(--sf2)] hover:bg-[var(--sf3)] text-[11px] text-[var(--tx)] flex items-center gap-1 transition-colors"
+                  className="p-1.5 px-2.5 rounded-lg border border-[var(--bd)] bg-[var(--sf2)] hover:bg-[var(--sf3)] text-[11px] text-[var(--tx)] flex items-center gap-1 transition-colors"
                   title="Ocultar ou mostrar guias de corte e sangria sobre a imagem"
                 >
                   {showGuides ? (
@@ -1058,19 +1062,64 @@ export const TemplateGenerator: React.FC = () => {
                     </>
                   )}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPreviewFullscreen((v) => !v)}
+                  className="p-1.5 rounded-lg border border-[var(--bd)] bg-[var(--sf2)] hover:bg-[var(--sf3)] text-[#60a5fa] flex items-center justify-center transition-colors"
+                  title={isPreviewFullscreen ? 'Sair da tela cheia' : 'Ampliar gabarito em tela cheia'}
+                >
+                  {isPreviewFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                </button>
                 <span className="text-[var(--mt)] font-mono text-[11px]">
                   {totalW} × {totalH} mm
                 </span>
               </div>
             </div>
 
-            <div className="w-full max-w-md aspect-4/3 rounded-xl overflow-hidden border border-[var(--bd)] flex items-center justify-center bg-[#0B1930] relative shadow-inner">
-              <canvas
-                ref={canvasRef}
-                width={500}
-                height={375}
-                className="w-full h-full object-contain"
-              />
+            <div
+              data-glass-skip=""
+              className={
+                isPreviewFullscreen
+                  ? 'fixed inset-0 z-[160] bg-slate-950/95 pt-safe pb-safe flex flex-col'
+                  : 'w-full max-w-md aspect-4/3 rounded-xl overflow-hidden border border-[var(--bd)] flex items-center justify-center bg-[#0B1930] relative shadow-inner'
+              }
+            >
+              {isPreviewFullscreen && (
+                <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-800 bg-slate-900/95 text-white shrink-0">
+                  <span className="text-xs font-bold truncate">
+                    {presetTitle} · {totalW} × {totalH} mm
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIsPreviewFullscreen(false)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0067f4] text-white text-xs font-bold"
+                  >
+                    <Minimize2 className="w-4 h-4" />
+                    <span>Fechar</span>
+                  </button>
+                </div>
+              )}
+              <TransformWrapper
+                initialScale={1}
+                minScale={0.75}
+                maxScale={4}
+                centerOnInit
+                pinch={{ step: 5 }}
+                wheel={{ disabled: true }}
+                doubleClick={{ mode: 'toggle', step: 1.5 }}
+              >
+                <TransformComponent
+                  wrapperStyle={{ width: '100%', height: '100%', flex: 1 }}
+                  contentStyle={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: isPreviewFullscreen ? '16px' : '0px' }}
+                >
+                  <canvas
+                    ref={canvasRef}
+                    width={500}
+                    height={375}
+                    className="max-w-full max-h-full object-contain"
+                  />
+                </TransformComponent>
+              </TransformWrapper>
             </div>
 
             {/* Color Legend */}
@@ -1310,7 +1359,7 @@ export const TemplateGenerator: React.FC = () => {
                 <button
                   onClick={handleGenerateSheetPdf}
                   disabled={generatingPdf || sheetTotalPoses === 0}
-                  className="py-3 px-4 rounded-xl bg-[#0067f4] hover:bg-[#1b65f7] text-white text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-[0_0_20px_rgba(0,103,244,0.35)] hover:shadow-[0_0_25px_rgba(0,103,244,0.5)] disabled:opacity-40 cursor-pointer"
+                  className="min-h-[46px] py-3 px-4 rounded-xl bg-[#0067f4] hover:bg-[#1b65f7] text-white text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-[0_0_20px_rgba(0,103,244,0.35)] hover:shadow-[0_0_25px_rgba(0,103,244,0.5)] disabled:opacity-40 cursor-pointer"
                 >
                   {generatingPdf ? (
                     <>
@@ -1328,7 +1377,7 @@ export const TemplateGenerator: React.FC = () => {
                 <button
                   onClick={handleDownloadSinglePdf}
                   disabled={generatingPdf}
-                  className="py-3 px-4 rounded-xl bg-[var(--sf2)] hover:bg-[var(--sf3)] border border-[var(--bd)] text-[var(--tx)] text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  className="min-h-[46px] py-3 px-4 rounded-xl bg-[var(--sf2)] hover:bg-[var(--sf3)] border border-[var(--bd)] text-[var(--tx)] text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <Download className="w-4 h-4 text-sky-400" />
                   <span>Baixar 1 Peça {uploadedFilesVerso.length > 0 ? '(Frente & Verso)' : ''}</span>

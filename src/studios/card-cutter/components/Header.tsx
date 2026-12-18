@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { Download, FolderOpen, Play, RefreshCw, Sparkles, Layers } from 'lucide-react';
 import { CardItem, SheetSettings } from '../types/card';
 import { exportProjectBundle, importProjectBundle } from '../utils/projectStorage';
+import { toast } from '../../../components/liqui/toast';
 
 interface HeaderProps {
   activeTab: 'cards' | 'settings' | 'preview';
@@ -30,13 +31,13 @@ export const Header: React.FC<HeaderProps> = ({
 
   const handleExportProject = async () => {
     if (cards.length === 0) {
-      alert('Adicione pelo menos uma carta antes de salvar o projeto.');
+      toast.warning('Nenhuma carta', { description: 'Adicione pelo menos uma carta antes de salvar o projeto.' });
       return;
     }
     try {
       await exportProjectBundle(cards, settings, onSetProgress);
     } catch (err: any) {
-      alert('Erro ao salvar projeto: ' + (err.message || err));
+      toast.error('Erro ao salvar projeto', { description: String(err.message || err) });
     }
   };
 
@@ -47,22 +48,22 @@ export const Header: React.FC<HeaderProps> = ({
       const res = await importProjectBundle(file, onSetProgress);
       onRestoreProject(res.cards, res.settings);
     } catch (err: any) {
-      alert('Erro ao abrir projeto: ' + (err.message || err));
+      toast.error('Erro ao abrir projeto', { description: String(err.message || err) });
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
   return (
-    <header className="bg-[#121E36] border-b border-[#24395E] px-4 lg:px-8 py-3">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+    <header className="bg-[#121E36] border-b border-[#24395E] px-3 sm:px-4 lg:px-8 py-3">
+      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
         {/* Zone 1: Brand title */}
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-[#9270E8]/20 border border-[#9270E8]/40 flex items-center justify-center text-[#A78BFA]">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-[#9270E8]/20 border border-[#9270E8]/40 flex items-center justify-center text-[#A78BFA] shrink-0">
             <Layers className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-base font-bold tracking-tight text-white flex items-center gap-2">
+            <h1 className="text-sm sm:text-base font-bold tracking-tight text-white flex items-center gap-2">
               <span>CARD CUTTER</span>
               <span className="hidden sm:inline-block text-xs font-normal text-[#8DD4EB] bg-[#8DD4EB]/10 px-2 py-0.5 rounded border border-[#8DD4EB]/25">
                 Gráfica & Impressão
@@ -72,10 +73,10 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Zone 2: Navigation Tabs */}
-        <nav className="flex items-center gap-1 p-1 bg-[#0B1528] rounded-xl border border-[#24395E] text-xs font-medium">
+        <nav className="order-3 sm:order-2 w-full sm:w-auto flex items-center gap-1 p-1 bg-[#0B1528] rounded-xl border border-[#24395E] text-xs font-medium overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveTab('cards')}
-            className={`px-3 py-1.5 rounded-md transition-colors ${
+            className={`flex-1 sm:flex-initial shrink-0 px-3 py-2 sm:py-1.5 rounded-lg transition-colors ${
               activeTab === 'cards'
                 ? 'bg-[#9270E8] text-white shadow-sm'
                 : 'text-neutral-400 hover:text-neutral-200'
@@ -85,17 +86,17 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
           <button
             onClick={() => setActiveTab('settings')}
-            className={`px-3 py-1.5 rounded-md transition-colors ${
+            className={`flex-1 sm:flex-initial shrink-0 px-3 py-2 sm:py-1.5 rounded-lg transition-colors ${
               activeTab === 'settings'
                 ? 'bg-[#9270E8] text-white shadow-sm'
                 : 'text-neutral-400 hover:text-neutral-200'
             }`}
           >
-            2. Configurações
+            2. Ajustes
           </button>
           <button
             onClick={() => setActiveTab('preview')}
-            className={`px-3 py-1.5 rounded-md transition-colors ${
+            className={`flex-1 sm:flex-initial shrink-0 px-3 py-2 sm:py-1.5 rounded-lg transition-colors ${
               activeTab === 'preview'
                 ? 'bg-[#9270E8] text-white shadow-sm'
                 : 'text-neutral-400 hover:text-neutral-200'

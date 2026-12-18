@@ -13,6 +13,9 @@ import { autoDetectCardBounds } from './utils/imageProcessing';
 import { generatePrintPdf, downloadBlob } from './utils/pdfGenerator';
 import { generateSampleCards } from './utils/sampleDeck';
 import { loadSettingsFromLocal, saveSettingsToLocal } from './utils/projectStorage';
+import { MobileSettingsSheet } from '../../components/ui/drawer';
+import { toast } from '../../components/liqui/toast';
+import { FileDown, Layers } from 'lucide-react';
 
 const DEFAULT_SETTINGS: SheetSettings = {
   paperSize: 'A4',
@@ -61,6 +64,7 @@ export const CardCutterStudio: React.FC = () => {
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [customPagesOverride, setCustomPagesOverride] = useState<any[] | null>(null);
   const [isDuplexModalOpen, setIsDuplexModalOpen] = useState(false);
+  const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
 
   // Auto-save settings on change
   useEffect(() => {
@@ -243,11 +247,15 @@ export const CardCutterStudio: React.FC = () => {
   // Generate 300 DPI Physical PDF
   const handleGeneratePdf = async () => {
     if (cards.length === 0) {
-      alert('Nenhuma carta adicionada para gerar o PDF.');
+      toast.warning('Nenhuma carta adicionada', {
+        description: 'Adicione ao menos uma carta antes de gerar o PDF.',
+      });
       return;
     }
     if (effectiveImposition.pages.length === 0) {
-      alert('Nenhuma folha gerada. Verifique as configurações de margem e papel.');
+      toast.warning('Nenhuma folha gerada', {
+        description: 'Verifique as configurações de margem e papel.',
+      });
       return;
     }
 
@@ -290,7 +298,7 @@ export const CardCutterStudio: React.FC = () => {
       const filename = `CARD_CUTTER_Folhas_${settings.paperSize}_${settings.cardWidthMm}x${settings.cardHeightMm}mm_${dpi}DPI.pdf`;
       downloadBlob(pdfBlob, filename);
     } catch (err: any) {
-      alert('Erro ao gerar PDF: ' + (err.message || err));
+      toast.danger('Erro ao gerar PDF', { description: String(err.message || err) });
     } finally {
       setIsGeneratingPdf(false);
       setProgress({ active: false, title: '', current: 0, total: 100 });
@@ -310,7 +318,7 @@ export const CardCutterStudio: React.FC = () => {
       const sampleCards = await generateSampleCards();
       setCards(sampleCards);
     } catch (err: any) {
-      alert('Erro ao gerar cartas de teste: ' + err.message);
+      toast.danger('Erro ao gerar cartas de teste', { description: String(err.message || err) });
     } finally {
       setProgress({ active: false, title: '', current: 0, total: 100 });
     }
@@ -397,8 +405,65 @@ export const CardCutterStudio: React.FC = () => {
         totalPagesNeeded={effectiveImposition.totalPagesNeeded}
       />
 
+      {/* Mobile Sticky Action Bar: Bottom Sheet Settings + Quick Export */}
+      <div className="lg:hidden sticky top-0 z-20 flex items-center justify-between gap-2 px-3 py-2 bg-[#0F1B33]/95 backdrop-blur-md border-b border-[#24395E]">
+        <MobileSettingsSheet
+          open={mobileSettingsOpen}
+          onOpenChange={setMobileSettingsOpen}
+          title="Ajustes da Folha & Cartas"
+          description="Configure papel, sangria, marcas de corte e frente/verso"
+          triggerLabel="Ajustes"
+          triggerBadge={settings.paperSize}
+          triggerClassName="bg-[#192948] border-[#2C4570] text-slate-100"
+        >
+          <SettingsPanel
+            settings={settings}
+            onChangeSettings={setSettings}
+            imposition={effectiveImposition}
+            cardsCount={cards.length}
+            cards={cards}
+            onAutoCropAll={handleAutoCropAll}
+            onMountSheets={() => {
+              setMobileSettingsOpen(false);
+              handleMountSheets();
+            }}
+            onGeneratePdf={() => {
+              setMobileSettingsOpen(false);
+              handleGeneratePdf();
+            }}
+            isGeneratingPdf={isGeneratingPdf}
+            onOpenDuplexManager={() => {
+              setMobileSettingsOpen(false);
+              setIsDuplexModalOpen(true);
+            }}
+          />
+        </MobileSettingsSheet>
+
+        <div className="flex items-center gap-1.5">
+          {cards.length > 0 && activeTab !== 'preview' && (
+            <button
+              type="button"
+              onClick={handleMountSheets}
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-2xl bg-[#192948] border border-[#2C4570] text-xs font-bold text-slate-100"
+            >
+              <Layers className="w-4 h-4 text-[var(--ac,#9270E8)]" />
+              <span>Folhas</span>
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={cards.length === 0 || isGeneratingPdf}
+            onClick={handleGeneratePdf}
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-2xl bg-[var(--ac,#9270E8)] disabled:opacity-45 text-xs font-bold text-white shadow-sm"
+          >
+            <FileDown className="w-4 h-4" />
+            <span>PDF</span>
+          </button>
+        </div>
+      </div>
+
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 min-w-0">
         {/* Tab 1: Cartas & Importação */}
         {activeTab === 'cards' && (
           <div className="space-y-6">

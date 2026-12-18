@@ -21,6 +21,9 @@ import {
 } from '../../lib/imageToolsEngine';
 import { createZipFromEntries } from '../../lib/pdfOfficeConverters';
 import { useHub } from '../../context/HubContext';
+import { AnimatedFileUpload } from '../ui/AnimatedFileUpload';
+import { BeforeAfterCompare } from '../ui/BeforeAfterCompare';
+import { ZoomablePreview } from '../ui/ZoomablePreview';
 
 interface LoadedImageItem {
   id: string;
@@ -78,13 +81,14 @@ function formatFileBytes(bytes: number): string {
 }
 
 export const ImageStudioTool: React.FC<ImageStudioToolProps> = ({ mode, toolId }) => {
-  const { recordToolActivity } = useHub();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { recordToolActivity, registerSessionArtifact } = useHub();
 
   const copy = MODE_COPY[mode];
 
   const [items, setItems] = useState<LoadedImageItem[]>([]);
   const [results, setResults] = useState<ProcessedImageResult[]>([]);
+  const [compareIdx, setCompareIdx] = useState<number>(0);
+  const [viewMode, setViewMode] = useState<'compare' | 'zoom'>('compare');
   const [zipDownloadUrl, setZipDownloadUrl] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -265,9 +269,17 @@ export const ImageStudioTool: React.FC<ImageStudioToolProps> = ({ mode, toolId }
           suffix
         );
         processedList.push(res);
+        registerSessionArtifact({
+          fileName: res.outputName,
+          mimeType: res.blob.type || 'image/png',
+          sizeBytes: res.newSizeBytes,
+          toolId,
+          blob: res.blob,
+        });
       }
 
       setResults(processedList);
+      setCompareIdx(0);
 
       if (processedList.length > 1) {
         const zipBytes = await createZipFromEntries(
@@ -317,36 +329,15 @@ export const ImageStudioTool: React.FC<ImageStudioToolProps> = ({ mode, toolId }
 
       {/* Main Panel */}
       <div className="rounded-2xl bg-white/95 dark:bg-[#0e192d]/95 border border-slate-200 dark:border-slate-800/90 p-5 sm:p-6 space-y-6">
-        {/* Upload Dropzone */}
-        <input
-          ref={fileInputRef}
-          type="file"
+        {/* Animated Upload Dropzone */}
+        <AnimatedFileUpload
           multiple
           accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,.png,.jpg,.jpeg,.webp,.bmp,.gif,.svg"
-          className="hidden"
-          onChange={(e) => {
-            handleFilesSelected(e.target.files);
-            e.target.value = '';
-          }}
+          onFilesSelected={(files) => handleFilesSelected(files)}
+          title="Toque ou arraste uma ou mais imagens aqui"
+          subtitle="Compatível com PNG, JPG, WebP, GIF, BMP e SVG · Processamento 100% local via Canvas"
+          hint="Exportação em lote (.ZIP) + comparador antes e depois"
         />
-
-        <div
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            handleFilesSelected(e.dataTransfer.files);
-          }}
-          onClick={() => fileInputRef.current?.click()}
-          className="rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 bg-slate-50/70 dark:bg-[#0b1528]/70 p-7 text-center space-y-2 cursor-pointer transition-colors"
-        >
-          <Upload className="w-7 h-7 text-blue-500 mx-auto" />
-          <p className="text-sm font-semibold text-slate-900 dark:text-white">
-            Clique ou arraste uma ou mais imagens aqui
-          </p>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Compatível com PNG, JPG, WebP, GIF, BMP e SVG · Processamento 100% local via Canvas
-          </p>
-        </div>
 
         {/* Loaded Images List */}
         {items.length > 0 && (
@@ -637,7 +628,7 @@ export const ImageStudioTool: React.FC<ImageStudioToolProps> = ({ mode, toolId }
               type="button"
               disabled={processing || items.length === 0}
               onClick={handleProcess}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-500 hover:to-violet-500 disabled:opacity-40 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-opacity cursor-pointer"
+              className="w-full sm:w-auto justify-center min-h-[46px] px-6 py-2.5 rounded-xl bg-gradient-to-r from-[var(--ac,#9270E8)] to-blue-600 hover:brightness-110 disabled:opacity-40 text-white text-sm font-semibold inline-flex items-center gap-2 transition-all cursor-pointer shadow-md"
             >
               {processing ? (
                 <>
@@ -655,9 +646,9 @@ export const ImageStudioTool: React.FC<ImageStudioToolProps> = ({ mode, toolId }
         </div>
       </div>
 
-      {/* Results Panel */}
+      {/* Results Panel with Interactive Before/After Comparator & Pinch Zoom */}
       {results.length > 0 && (
-        <div className="rounded-2xl bg-white/95 dark:bg-[#0e192d]/95 border border-emerald-500/35 p-5 sm:p-6 space-y-4">
+        <div className="rounded-2xl bg-white/95 dark:bg-[#0e192d]/95 border border-emerald-500/35 p-4 sm:p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-sm font-bold">
               <CheckCircle2 className="w-4 h-4" />
@@ -668,7 +659,7 @@ export const ImageStudioTool: React.FC<ImageStudioToolProps> = ({ mode, toolId }
               <a
                 href={zipDownloadUrl}
                 download={`stalo_hub_imagens_${mode}.zip`}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 self-start"
+                className="w-full sm:w-auto justify-center min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5"
               >
                 <Package className="w-4 h-4" />
                 <span>Baixar todas (.ZIP)</span>
@@ -676,8 +667,88 @@ export const ImageStudioTool: React.FC<ImageStudioToolProps> = ({ mode, toolId }
             )}
           </div>
 
+          {/* Interactive Before & After / Fullscreen Zoom Inspection */}
+          {(() => {
+            const safeIdx = Math.min(compareIdx, results.length - 1);
+            const activeRes = results[safeIdx];
+            const matchingOrig = items[safeIdx];
+            if (!activeRes || !matchingOrig) return null;
+
+            return (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex rounded-xl p-1 bg-slate-100 dark:bg-[#111e36] border border-slate-200 dark:border-slate-800">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('compare')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                        viewMode === 'compare'
+                          ? 'bg-[var(--ac,#9270E8)] text-white shadow-sm'
+                          : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      Antes e Depois
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('zoom')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                        viewMode === 'zoom'
+                          ? 'bg-[var(--ac,#9270E8)] text-white shadow-sm'
+                          : 'text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      Zoom / Tela Cheia
+                    </button>
+                  </div>
+
+                  {results.length > 1 && (
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
+                      {results.map((r, i) => (
+                        <button
+                          key={r.id}
+                          type="button"
+                          onClick={() => setCompareIdx(i)}
+                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold shrink-0 border transition-colors ${
+                            i === safeIdx
+                              ? 'border-[var(--ac,#9270E8)] bg-[var(--ac-soft)] text-[var(--ac,#9270E8)]'
+                              : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          #{i + 1}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {viewMode === 'compare' ? (
+                  <BeforeAfterCompare
+                    beforeSrc={matchingOrig.previewUrl}
+                    afterSrc={activeRes.previewUrl}
+                    beforeLabel="Original"
+                    afterLabel="Processada"
+                    beforeMeta={`${matchingOrig.width}×${matchingOrig.height} · ${formatFileBytes(activeRes.origSizeBytes)}`}
+                    afterMeta={`${activeRes.width}×${activeRes.height} · ${formatFileBytes(activeRes.newSizeBytes)}`}
+                  />
+                ) : (
+                  <ZoomablePreview
+                    title={activeRes.outputName}
+                    subtitle={`${activeRes.width}×${activeRes.height} px · ${formatFileBytes(activeRes.newSizeBytes)}`}
+                  >
+                    <img
+                      src={activeRes.previewUrl}
+                      alt={activeRes.outputName}
+                      className="max-h-[420px] max-w-full object-contain rounded-lg shadow-md bg-white"
+                    />
+                  </ZoomablePreview>
+                )}
+              </div>
+            );
+          })()}
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            {results.map((res) => {
+            {results.map((res, idx) => {
               const diffPct =
                 res.origSizeBytes > 0
                   ? Math.round(((res.newSizeBytes - res.origSizeBytes) / res.origSizeBytes) * 100)
@@ -686,7 +757,12 @@ export const ImageStudioTool: React.FC<ImageStudioToolProps> = ({ mode, toolId }
               return (
                 <div
                   key={res.id}
-                  className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#111e36] border border-slate-200 dark:border-slate-800 flex items-center gap-3.5"
+                  onClick={() => setCompareIdx(idx)}
+                  className={`p-3.5 rounded-xl bg-slate-50 dark:bg-[#111e36] border flex items-center gap-3.5 cursor-pointer transition-colors ${
+                    idx === compareIdx
+                      ? 'border-[var(--ac,#9270E8)]'
+                      : 'border-slate-200 dark:border-slate-800'
+                  }`}
                 >
                   <img
                     src={res.previewUrl}
@@ -717,7 +793,8 @@ export const ImageStudioTool: React.FC<ImageStudioToolProps> = ({ mode, toolId }
                   <a
                     href={res.previewUrl}
                     download={res.outputName}
-                    className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1 shrink-0"
+                    onClick={(e) => e.stopPropagation()}
+                    className="min-h-[42px] px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Baixar</span>

@@ -11,6 +11,7 @@ import {
   Loader2,
   Lock,
   Maximize2,
+  Minimize2,
   PanelLeft,
   RotateCw,
   Search,
@@ -20,7 +21,16 @@ import {
   ZoomOut,
   AlertCircle,
 } from 'lucide-react';
+import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { useHub } from '../../context/HubContext';
+import { AnimatedFileUpload } from '../ui/AnimatedFileUpload';
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+} from '../ui/drawer';
 
 if (typeof window !== 'undefined' && pdfjsLib.GlobalWorkerOptions) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
@@ -66,7 +76,11 @@ export const PdfViewerTool: React.FC = () => {
   const [zoomScale, setZoomScale] = useState<number>(1);
   const [fitWidthMode, setFitWidthMode] = useState<boolean>(true);
   const [viewRotation, setViewRotation] = useState<0 | 90 | 180 | 270>(0);
-  const [showSidebar, setShowSidebar] = useState<boolean>(true);
+  const [showSidebar, setShowSidebar] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
+  const [mobileThumbsOpen, setMobileThumbsOpen] = useState<boolean>(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [thumbnails, setThumbnails] = useState<Record<number, string>>({});
   const [loadingDoc, setLoadingDoc] = useState<boolean>(false);
   const [renderingPage, setRenderingPage] = useState<boolean>(false);
@@ -267,9 +281,9 @@ export const PdfViewerTool: React.FC = () => {
     };
   }, [pdfDocProxy, currentPage, zoomScale, fitWidthMode, viewRotation, containerWidth]);
 
-  // Progressive thumbnail loading (only renders first 30 or nearby window to keep large PDFs instant)
+  // Progressive thumbnail loading (desktop rail or mobile drawer)
   useEffect(() => {
-    if (!pdfDocProxy || !showSidebar || !docInfo) return;
+    if (!pdfDocProxy || (!showSidebar && !mobileThumbsOpen) || !docInfo) return;
     let cancelled = false;
 
     const loadThumbnails = async () => {
@@ -312,7 +326,7 @@ export const PdfViewerTool: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [pdfDocProxy, showSidebar, docInfo, currentPage, thumbnails]);
+  }, [pdfDocProxy, showSidebar, mobileThumbsOpen, docInfo, currentPage, thumbnails]);
 
   // Keyboard navigation when viewing document
   useEffect(() => {
@@ -337,6 +351,20 @@ export const PdfViewerTool: React.FC = () => {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [docInfo]);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsFullscreen(false);
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onEsc);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onEsc);
+    };
+  }, [isFullscreen]);
 
   const goToPage = (p: number) => {
     if (!docInfo) return;
@@ -511,38 +539,22 @@ export const PdfViewerTool: React.FC = () => {
 
       {/* Upload dropzone when no document loaded */}
       {!docInfo && !needsPasswordFile && (
-        <div
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            handleFileSelected(e.dataTransfer.files?.[0]);
-          }}
-          onClick={() => fileInputRef.current?.click()}
-          className="rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 bg-white dark:bg-[#0e192d] p-10 sm:p-14 text-center space-y-3 cursor-pointer transition-colors"
-        >
-          {loadingDoc ? (
-            <div className="space-y-2">
-              <Loader2 className="w-8 h-8 text-blue-500 animate-spin mx-auto" />
-              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-                Carregando documento PDF...
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 flex items-center justify-center text-blue-600 dark:text-blue-400 mx-auto">
-                <FileText className="w-6 h-6" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                  Clique ou arraste um arquivo PDF para visualizar
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Leitura 100% local no navegador, sem envio para servidores externos.
-                </p>
-              </div>
-            </>
-          )}
-        </div>
+        loadingDoc ? (
+          <div className="rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-[#0e192d] p-10 sm:p-14 text-center space-y-2">
+            <Loader2 className="w-8 h-8 text-blue-500 animate-spin mx-auto" />
+            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+              Carregando documento PDF...
+            </p>
+          </div>
+        ) : (
+          <AnimatedFileUpload
+            accept=".pdf,application/pdf"
+            onFilesSelected={(files) => handleFileSelected(files[0])}
+            title="Toque ou arraste um arquivo PDF para visualizar"
+            subtitle="Leitura 100% local no navegador com zoom por pinça, busca de texto e medidas exatas em mm."
+            hint="Suporte a múltiplos formatos e PDFs protegidos por senha"
+          />
+        )
       )}
 
       {/* Reader Workspace */}
@@ -554,9 +566,15 @@ export const PdfViewerTool: React.FC = () => {
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
-                onClick={() => setShowSidebar((s) => !s)}
-                className={`p-2 rounded-lg border text-xs transition-colors cursor-pointer ${
-                  showSidebar
+                onClick={() => {
+                  if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                    setMobileThumbsOpen(true);
+                  } else {
+                    setShowSidebar((s) => !s);
+                  }
+                }}
+                className={`p-2 min-w-[38px] min-h-[38px] sm:min-w-0 sm:min-h-0 rounded-lg border text-xs transition-colors cursor-pointer flex items-center justify-center ${
+                  showSidebar || mobileThumbsOpen
                     ? 'bg-blue-600/15 border-blue-500/40 text-blue-600 dark:text-blue-300'
                     : 'bg-white dark:bg-[#111e36] border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
                 }`}
@@ -679,7 +697,16 @@ export const PdfViewerTool: React.FC = () => {
                 }`}
                 title="Ajustar à largura"
               >
-                <Maximize2 className="w-4 h-4" />
+                <FileText className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsFullscreen((v) => !v)}
+                className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-[var(--ac-soft)] text-[var(--ac,#9270E8)] hover:bg-[var(--ac,#9270E8)] hover:text-white transition-colors cursor-pointer"
+                title={isFullscreen ? 'Sair da tela cheia' : 'Visualizar em tela cheia'}
+              >
+                {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
               </button>
 
               <button
@@ -788,10 +815,10 @@ export const PdfViewerTool: React.FC = () => {
             </div>
           )}
 
-          {/* Split Stage: Thumbnail Rail + Canvas Viewport */}
-          <div className="flex min-h-[540px] max-h-[75vh]">
+          {/* Split Stage: Desktop Thumbnail Rail + Pinch-Zoomable Canvas Viewport */}
+          <div className="flex min-h-[420px] sm:min-h-[540px] max-h-[75vh]">
             {showSidebar && (
-              <aside className="w-40 sm:w-44 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0b1424] overflow-y-auto p-2.5 space-y-2.5">
+              <aside className="hidden md:block w-40 sm:w-44 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0b1424] overflow-y-auto p-2.5 space-y-2.5">
                 {Array.from({ length: docInfo.numPages }).map((_, idx) => {
                   const pNum = idx + 1;
                   const active = pNum === currentPage;
@@ -835,19 +862,140 @@ export const PdfViewerTool: React.FC = () => {
 
             <div
               ref={stageContainerRef}
-              className="flex-1 overflow-auto bg-slate-200/70 dark:bg-[#070d18] p-4 sm:p-6 flex justify-center items-start relative"
+              data-glass-skip=""
+              className={
+                isFullscreen
+                  ? 'fixed inset-0 z-[160] bg-slate-950/96 pt-safe pb-safe flex flex-col'
+                  : 'flex-1 overflow-hidden bg-slate-200/70 dark:bg-[#070d18] flex flex-col relative'
+              }
             >
+              {isFullscreen && (
+                <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-800 bg-slate-900/95 text-white shrink-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <button
+                      type="button"
+                      disabled={currentPage <= 1}
+                      onClick={() => goToPage(currentPage - 1)}
+                      className="w-9 h-9 rounded-xl bg-slate-800 disabled:opacity-35 flex items-center justify-center"
+                      aria-label="Página anterior"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <span className="text-xs font-mono font-bold">
+                      Pág. {currentPage}/{docInfo.numPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={currentPage >= docInfo.numPages}
+                      onClick={() => goToPage(currentPage + 1)}
+                      className="w-9 h-9 rounded-xl bg-slate-800 disabled:opacity-35 flex items-center justify-center"
+                      aria-label="Próxima página"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsFullscreen(false)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--ac,#9270E8)] text-white text-xs font-bold"
+                  >
+                    <Minimize2 className="w-4 h-4" />
+                    <span>Fechar</span>
+                  </button>
+                </div>
+              )}
+
               {renderingPage && (
-                <div className="sticky top-2 right-2 z-10 p-1.5 rounded-lg bg-black/60 text-white flex items-center gap-1.5 text-[11px]">
+                <div className="absolute top-2.5 right-2.5 z-20 p-1.5 rounded-lg bg-black/65 text-white flex items-center gap-1.5 text-[11px]">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 </div>
               )}
-              <canvas
-                ref={canvasRef}
-                className="shadow-xl rounded-xs bg-white block"
-              />
+
+              <div className="flex-1 w-full overflow-auto">
+                <TransformWrapper
+                  initialScale={1}
+                  minScale={0.5}
+                  maxScale={4}
+                  pinch={{ step: 5 }}
+                  wheel={{ disabled: true }}
+                  doubleClick={{ mode: 'toggle', step: 1.5 }}
+                  panning={{ velocityDisabled: false }}
+                >
+                  <TransformComponent
+                    wrapperStyle={{ width: '100%', minHeight: '100%' }}
+                    contentStyle={{
+                      width: '100%',
+                      minHeight: '100%',
+                      display: 'flex',
+                      justifyContent: 'center',
+                      alignItems: 'flex-start',
+                      padding: '16px',
+                    }}
+                  >
+                    <canvas
+                      ref={canvasRef}
+                      className="shadow-xl rounded-xs bg-white block max-w-full"
+                    />
+                  </TransformComponent>
+                </TransformWrapper>
+              </div>
             </div>
           </div>
+
+          {/* Mobile Thumbnails Bottom Sheet Drawer */}
+          <Drawer open={mobileThumbsOpen} onOpenChange={setMobileThumbsOpen}>
+            <DrawerContent>
+              <DrawerHeader>
+                <DrawerTitle>Páginas do documento ({docInfo.numPages})</DrawerTitle>
+                <DrawerClose asChild>
+                  <button
+                    type="button"
+                    aria-label="Fechar miniaturas"
+                    className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-[#1C2D4D] flex items-center justify-center text-slate-600 dark:text-slate-300"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </DrawerClose>
+              </DrawerHeader>
+              <div className="flex-1 overflow-y-auto px-4 py-4 grid grid-cols-3 gap-2.5">
+                {Array.from({ length: docInfo.numPages }).map((_, idx) => {
+                  const pNum = idx + 1;
+                  const active = pNum === currentPage;
+                  const thumbUrl = thumbnails[pNum];
+                  return (
+                    <button
+                      key={pNum}
+                      type="button"
+                      onClick={() => {
+                        goToPage(pNum);
+                        setMobileThumbsOpen(false);
+                      }}
+                      className={`rounded-xl p-1.5 border text-center transition-colors ${
+                        active
+                          ? 'border-[var(--ac,#9270E8)] bg-[var(--ac-soft)]'
+                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0e192d]'
+                      }`}
+                    >
+                      <div className="aspect-[3/4] rounded-lg overflow-hidden bg-slate-100 dark:bg-slate-900 flex items-center justify-center">
+                        {thumbUrl ? (
+                          <img
+                            src={thumbUrl}
+                            alt={`Miniatura página ${pNum}`}
+                            className="w-full h-full object-contain"
+                          />
+                        ) : (
+                          <span className="text-[11px] font-mono text-slate-400">{pNum}</span>
+                        )}
+                      </div>
+                      <span className="block mt-1 text-[11px] font-mono font-semibold text-slate-700 dark:text-slate-200">
+                        Pág. {pNum}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </DrawerContent>
+          </Drawer>
 
           {/* Bottom Metadata Bar */}
           {(docInfo.title || docInfo.author) && (

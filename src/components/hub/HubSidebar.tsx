@@ -89,17 +89,17 @@ export const HubSidebar: React.FC<HubSidebarProps> = ({ mobileOpen, onCloseMobil
       )}
 
       <aside
-        className={`fixed md:sticky top-0 left-0 z-50 h-screen md:h-auto md:self-stretch shrink-0 flex flex-col ${
+        className={`fixed md:sticky top-0 left-0 z-50 h-dvh md:h-auto md:self-stretch shrink-0 flex flex-col pt-safe pb-safe md:pt-0 md:pb-0 ${
           isGlass
-            ? 'bg-white/65 dark:bg-[#0F1B33]/70 backdrop-blur-2xl md:bg-transparent md:dark:bg-transparent md:backdrop-blur-none'
+            ? 'bg-white/88 dark:bg-[#0F1B33]/92 backdrop-blur-2xl md:bg-transparent md:dark:bg-transparent md:backdrop-blur-none'
             : 'bg-white dark:bg-[#121E36]'
         } sm:md:rounded-l-[30px] lg:md:rounded-l-[34px] transition-[transform,width] duration-200 ease-out ${
           collapsed ? 'md:w-[86px]' : 'md:w-64'
-        } w-72 ${mobileOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
+        } w-[min(84vw,300px)] ${mobileOpen ? 'translate-x-0 shadow-2xl md:shadow-none' : '-translate-x-full md:translate-x-0'}`}
       >
         {/* Top-left Brand Corner */}
         <div
-          className={`flex items-center h-[76px] px-4 shrink-0 ${
+          className={`flex items-center h-[64px] md:h-[76px] px-4 shrink-0 ${
             collapsed ? 'justify-center' : 'justify-between'
           }`}
         >
@@ -162,7 +162,7 @@ export const HubSidebar: React.FC<HubSidebarProps> = ({ mobileOpen, onCloseMobil
                         onCloseMobile();
                       }}
                       title={collapsed ? item.label : undefined}
-                      className={`w-full flex items-center gap-3 rounded-2xl text-[13px] font-semibold transition-all duration-150 cursor-pointer relative ${
+                      className={`w-full flex items-center gap-3 rounded-2xl text-[13px] font-semibold transition-all duration-150 cursor-pointer relative min-h-[44px] md:min-h-[40px] ${
                         collapsed ? 'justify-center h-11 px-2' : 'px-3 py-2.5 justify-between'
                       } ${
                         highlighted

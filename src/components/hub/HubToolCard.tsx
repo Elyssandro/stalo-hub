@@ -47,14 +47,14 @@ export const HubToolCard: React.FC<HubToolCardProps> = ({
           openTool(tool);
         }
       }}
-      className={`group rounded-[22px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hover:border-[#9270E8] hub-card-shadow transition-all cursor-pointer flex flex-col justify-between ${
+      className={`group rounded-[22px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hover:border-[var(--ac,#9270E8)] hub-card-shadow transition-all cursor-pointer flex flex-col justify-between min-w-0 ${
         isGlass ? 'stalo-glass-surface stalo-glass-interactive' : ''
-      } ${isCompact ? 'p-4 gap-3' : 'p-5 gap-3.5'} ${!isAvailable ? 'opacity-80 hover:opacity-100' : ''}`}
+      } ${isCompact ? 'p-3.5 gap-2.5' : 'p-3.5 sm:p-5 gap-3'} ${!isAvailable ? 'opacity-80 hover:opacity-100' : ''}`}
     >
-      <div className="space-y-3">
+      <div className="space-y-2.5 sm:space-y-3 min-w-0">
         <div className="flex items-start justify-between gap-2">
           <div
-            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+            className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 ${
               isAvailable
                 ? CARD_ICON_STYLES[tool.category] || CARD_ICON_STYLES.pdf_documentos
                 : 'bg-[#F1F6FA] dark:bg-[#22355B] text-[#7E92AA] dark:text-[#9FB4CF]'
@@ -69,24 +69,24 @@ export const HubToolCard: React.FC<HubToolCardProps> = ({
               e.stopPropagation();
               toggleFavorite(tool.id);
             }}
-            className={`p-1.5 rounded-xl transition-colors cursor-pointer ${
+            className={`w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
               starred
-                ? 'text-[#9270E8] dark:text-[#A78BFA] bg-[#EAE1FF] dark:bg-[#9270E8]/20'
-                : 'text-[#8FA3B8] hover:text-[#9270E8] hover:bg-[#F3F8FC] dark:hover:bg-[#22355B]'
+                ? 'text-[var(--ac,#9270E8)] bg-[var(--ac-soft)]'
+                : 'text-[#8FA3B8] hover:text-[var(--ac,#9270E8)] hover:bg-[#F3F8FC] dark:hover:bg-[#22355B]'
             }`}
             title={starred ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
             aria-label={starred ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
           >
-            <Star className={`w-4 h-4 ${starred ? 'fill-[#9270E8] dark:fill-[#A78BFA]' : ''}`} />
+            <Star className={`w-4 h-4 ${starred ? 'fill-current' : ''}`} />
           </button>
         </div>
 
-        <div>
-          <h3 className="text-sm font-bold text-[#10203A] dark:text-white group-hover:text-[#9270E8] dark:group-hover:text-[#A78BFA] transition-colors leading-snug">
+        <div className="min-w-0">
+          <h3 className="text-[13px] sm:text-sm font-bold text-[#10203A] dark:text-white group-hover:text-[var(--ac,#9270E8)] transition-colors leading-snug line-clamp-2">
             {tool.name}
           </h3>
           {!isCompact && (
-            <p className="text-xs text-[#5B6D85] dark:text-[#9FB4CF] mt-1 leading-relaxed line-clamp-2">
+            <p className="text-[11px] sm:text-xs text-[#5B6D85] dark:text-[#9FB4CF] mt-1 leading-relaxed line-clamp-2">
               {tool.description}
             </p>
           )}

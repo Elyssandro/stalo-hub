@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Upload, FolderPlus, FileArchive, Plus, Sparkles, FileText, Image as ImageIcon } from 'lucide-react';
 import { CardItem } from '../types/card';
 import { extractCardsFromZip, processImageFiles } from '../utils/zipHandler';
+import { toast } from '../../../components/liqui/toast';
 
 interface UploadAreaProps {
   onAddCards: (newCards: CardItem[]) => void;
@@ -40,7 +41,7 @@ export const UploadArea: React.FC<UploadAreaProps> = ({
         onAddCards(cards);
       }
     } catch (err: any) {
-      alert(err.message || 'Erro ao processar arquivos.');
+      toast.error('Erro ao processar arquivos', { description: err.message || 'Tente novamente.' });
     }
   };
 

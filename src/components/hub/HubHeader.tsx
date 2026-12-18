@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import {
   Bell,
   Clock,
+  Command as CommandIcon,
   Droplets,
   FileText,
   FolderArchive,
@@ -12,10 +13,12 @@ import {
   Menu,
   Moon,
   Printer,
+  Search,
   Settings,
   Shield,
   Sparkles,
   Star,
+  Stars,
   Sun,
   WifiOff,
   X,
@@ -23,7 +26,7 @@ import {
 import { useHub } from '../../context/HubContext';
 import { useAuth } from '../../context/AuthContext';
 import { HUB_TOOLS, getToolById } from '../../core/catalog/toolCatalog';
-import { AppearanceMode } from '../../types/hub';
+import { AppearanceMode, ThemeMode } from '../../types/hub';
 import { HubLogo } from './HubLogo';
 import { PWAInstallButton } from '../PWAInstallButton';
 import { AuthModal } from './AuthModal';
@@ -38,6 +41,7 @@ import {
   useStaloToast,
   type StaloDropdownOption,
 } from '../ui/StaloGlass';
+import { triggerCircularThemeTransition } from '../ui/PremiumEffects';
 import type { GlassSearchLayer } from '../liquid-glass/glass-search';
 
 interface HubHeaderProps {
@@ -63,6 +67,7 @@ export const HubHeader: React.FC<HubHeaderProps> = ({ onOpenMobileMenu }) => {
     updateSettings,
     notifications,
     dismissNotification,
+    setCommandPaletteOpen,
   } = useHub();
 
   const { currentUser, userTier, usageStats, openAuthModal, logout } = useAuth();
@@ -158,9 +163,22 @@ export const HubHeader: React.FC<HubHeaderProps> = ({ onOpenMobileMenu }) => {
     });
   };
 
-  const toggleTheme = () => {
-    const next = settings.theme === 'dark' ? 'light' : 'dark';
-    updateSettings({ theme: next });
+  const applyThemeWithReveal = (
+    next: ThemeMode,
+    e?: React.MouseEvent<HTMLElement> | null
+  ) => {
+    triggerCircularThemeTransition(
+      e ?? null,
+      () => updateSettings({ theme: next }),
+      settings.reduceEffects
+    );
+  };
+
+  const cycleTheme = (e: React.MouseEvent<HTMLElement>) => {
+    const order: ThemeMode[] = ['dark', 'light', 'midnight'];
+    const idx = order.indexOf(settings.theme);
+    const next = order[(idx + 1) % order.length];
+    applyThemeWithReveal(next, e);
   };
 
   const appearanceItems: StaloDropdownOption[] = [
@@ -174,33 +192,44 @@ export const HubHeader: React.FC<HubHeaderProps> = ({ onOpenMobileMenu }) => {
     {
       id: 'liquid',
       label: 'Liquid Glass',
-      icon: <Droplets className="w-3.5 h-3.5 text-[#9270E8] dark:text-[#A78BFA]" />,
+      icon: <Droplets className="w-3.5 h-3.5 text-[var(--ac,#9270E8)]" />,
       active: settings.appearance === 'liquid',
       onSelect: () => setAppearance('liquid'),
     },
     {
       id: 'liquid-webgl',
       label: 'Liquid Glass WebGL2',
-      icon: <Sparkles className="w-3.5 h-3.5 text-[#9270E8] dark:text-[#C4B5FD]" />,
+      icon: <Sparkles className="w-3.5 h-3.5 text-[var(--ac,#9270E8)]" />,
       active: settings.appearance === 'liquid-webgl',
       onSelect: () => setAppearance('liquid-webgl'),
     },
     {
-      id: 'theme-toggle',
-      label: settings.theme === 'dark' ? 'Mudar para modo claro' : 'Mudar para modo escuro',
-      icon:
-        settings.theme === 'dark' ? (
-          <Sun className="w-3.5 h-3.5 text-[#8DD4EB]" />
-        ) : (
-          <Moon className="w-3.5 h-3.5 text-[#9270E8]" />
-        ),
+      id: 'theme-light',
+      label: 'Tema Claro',
+      icon: <Sun className="w-3.5 h-3.5 text-amber-500" />,
+      active: settings.theme === 'light',
       separatorBefore: true,
-      onSelect: toggleTheme,
+      onSelect: () => applyThemeWithReveal('light'),
+    },
+    {
+      id: 'theme-dark',
+      label: 'Tema Escuro',
+      icon: <Moon className="w-3.5 h-3.5 text-[var(--ac,#9270E8)]" />,
+      active: settings.theme === 'dark',
+      onSelect: () => applyThemeWithReveal('dark'),
+    },
+    {
+      id: 'theme-midnight',
+      label: 'Tema Midnight',
+      icon: <Stars className="w-3.5 h-3.5 text-sky-400" />,
+      active: settings.theme === 'midnight',
+      onSelect: () => applyThemeWithReveal('midnight'),
     },
     {
       id: 'open-settings',
-      label: 'Mais opções de aparência',
+      label: 'Personalizar Aparência',
       icon: <Settings className="w-3.5 h-3.5 text-[#5B6D85] dark:text-[#9FB4CF]" />,
+      separatorBefore: true,
       onSelect: () => navigateSection('configuracoes'),
     },
   ];
@@ -244,15 +273,15 @@ export const HubHeader: React.FC<HubHeaderProps> = ({ onOpenMobileMenu }) => {
   );
 
   return (
-    <header className="stalo-glass-header sticky top-0 z-30 h-[76px] bg-white/90 dark:bg-[#121E36]/90 backdrop-blur-md px-4 sm:px-6 lg:px-7 flex items-center justify-between gap-3 shrink-0 sm:rounded-tr-[30px] lg:rounded-tr-[34px] transition-all duration-200">
+    <header className="stalo-glass-header sticky top-0 z-30 min-h-[56px] sm:h-[74px] pt-safe bg-white/90 dark:bg-[#121E36]/90 backdrop-blur-md px-3 sm:px-6 lg:px-7 flex items-center justify-between gap-2 sm:gap-3 shrink-0 sm:rounded-tr-[30px] lg:rounded-tr-[34px] transition-all duration-200">
       <AuthModal />
 
-      {/* Left: Mobile Menu + Mobile Brand + Liquid Glass Multi-Layer Search */}
-      <div className="flex items-center gap-3 flex-1 min-w-0">
+      {/* Left: Mobile Menu + Mobile Brand + Desktop Search / Mobile Ctrl+K Trigger */}
+      <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          className="md:hidden p-2 rounded-xl bg-[#EEF8FC] dark:bg-[#192948] border border-[#CDE9F6] dark:border-[#2A4068] text-[#172554] dark:text-[#DDF2FA] hover:bg-[#DDF2FA] dark:hover:bg-[#22355C] transition-colors cursor-pointer"
+          className="md:hidden w-10 h-10 rounded-xl bg-[#EEF8FC] dark:bg-[#192948] border border-[#CDE9F6] dark:border-[#2A4068] text-[#172554] dark:text-[#DDF2FA] hover:bg-[#DDF2FA] dark:hover:bg-[#22355C] transition-colors cursor-pointer flex items-center justify-center shrink-0"
           aria-label="Abrir menu lateral"
         >
           <Menu className="w-5 h-5" />
@@ -267,23 +296,47 @@ export const HubHeader: React.FC<HubHeaderProps> = ({ onOpenMobileMenu }) => {
           <HubLogo compact />
         </button>
 
-        <StaloSearch
-          layers={searchLayers}
-          query={globalSearch}
-          onQueryChange={handleSearchChange}
-          onSubmitClassic={handleSearchSubmit}
-          onAction={(item) => {
-            const found = getToolById(item.value);
-            if (found) {
-              setGlobalSearch('');
-              openTool(found);
-            }
-          }}
-        />
+        {/* Desktop Search + Ctrl+K Shortcut */}
+        <div className="hidden sm:flex items-center gap-2 flex-1 min-w-0 max-w-xl">
+          <div className="flex-1 min-w-0">
+            <StaloSearch
+              layers={searchLayers}
+              query={globalSearch}
+              onQueryChange={handleSearchChange}
+              onSubmitClassic={handleSearchSubmit}
+              onAction={(item) => {
+                const found = getToolById(item.value);
+                if (found) {
+                  setGlobalSearch('');
+                  openTool(found);
+                }
+              }}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setCommandPaletteOpen(true)}
+            title="Busca inteligente global (Ctrl + K)"
+            aria-label="Abrir busca global Ctrl + K"
+            className="hidden lg:inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-slate-200/80 dark:border-[#2A4068] bg-white/75 dark:bg-[#192948]/75 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:border-[var(--ac,#9270E8)] hover:text-[var(--ac,#9270E8)] transition-colors shrink-0 cursor-pointer"
+          >
+            <CommandIcon className="w-3.5 h-3.5" />
+            <span>Ctrl+K</span>
+          </button>
+        </div>
       </div>
 
-      {/* Right: Usage Indicator, Appearance Switcher, Notifications, Theme, Auth/Profile */}
-      <div className="flex items-center gap-2 shrink-0">
+      {/* Right: Mobile Search Trigger, Usage Indicator, Appearance Switcher, Notifications, Theme, Auth/Profile */}
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={() => setCommandPaletteOpen(true)}
+          aria-label="Busca rápida"
+          title="Busca rápida (Ctrl+K)"
+          className="sm:hidden w-10 h-10 rounded-xl flex items-center justify-center bg-[#F4F9FC] dark:bg-[#192948] border border-[#DCEEF7] dark:border-[#273B61] text-[#10203A] dark:text-slate-100 cursor-pointer"
+        >
+          <Search className="w-4 h-4" />
+        </button>
         {/* Daily Usage Indicator with Liqui Design Progress */}
         <div
           className={`hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-xs transition-all ${
@@ -331,7 +384,7 @@ export const HubHeader: React.FC<HubHeaderProps> = ({ onOpenMobileMenu }) => {
                 {notifications.length}
               </span>
             </StaloPopoverTrigger>
-            <StaloPopoverContent align="end" className="w-80 p-3 space-y-2 z-50">
+            <StaloPopoverContent align="end" className="w-[min(calc(100vw-2rem),20rem)] p-3 space-y-2 z-50">
               <div className="flex items-center justify-between px-1 pb-1 border-b border-current/10">
                 <span className="text-xs font-extrabold">Notificações</span>
                 <span className="text-[10px] opacity-70">{notifications.length} ativa(s)</span>
@@ -395,22 +448,30 @@ export const HubHeader: React.FC<HubHeaderProps> = ({ onOpenMobileMenu }) => {
           }
         />
 
-        {/* Quick Light/Dark Toggle */}
+        {/* Quick Circular-Reveal Theme Toggle (Dark -> Light -> Midnight) */}
         <button
           type="button"
-          onClick={toggleTheme}
-          aria-label={settings.theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
-          title={settings.theme === 'dark' ? 'Ativar modo claro' : 'Ativar modo escuro'}
+          onClick={cycleTheme}
+          aria-label="Alternar tema (Escuro, Claro, Midnight)"
+          title={`Tema atual: ${
+            settings.theme === 'midnight'
+              ? 'Midnight'
+              : settings.theme === 'light'
+              ? 'Claro'
+              : 'Escuro'
+          } — clique para alternar`}
           className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all cursor-pointer ${
             isGlass
-              ? 'bg-white/70 dark:bg-[#192948]/70 backdrop-blur-md border border-white/80 dark:border-[#8DD4EB]/22 hover:border-[#9270E8] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
-              : 'bg-[#F4F9FC] dark:bg-[#192948] border border-[#DCEEF7] dark:border-[#273B61] hover:border-[#9270E8]'
+              ? 'bg-white/70 dark:bg-[#192948]/70 backdrop-blur-md border border-white/80 dark:border-[#8DD4EB]/22 hover:border-[var(--ac,#9270E8)] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
+              : 'bg-[#F4F9FC] dark:bg-[#192948] border border-[#DCEEF7] dark:border-[#273B61] hover:border-[var(--ac,#9270E8)]'
           }`}
         >
-          {settings.theme === 'dark' ? (
-            <Sun className="w-4 h-4 text-[#8DD4EB]" />
+          {settings.theme === 'light' ? (
+            <Moon className="w-4 h-4 text-[var(--ac,#9270E8)]" />
+          ) : settings.theme === 'midnight' ? (
+            <Stars className="w-4 h-4 text-sky-400" />
           ) : (
-            <Moon className="w-4 h-4 text-[#9270E8]" />
+            <Sun className="w-4 h-4 text-[#8DD4EB]" />
           )}
         </button>
 

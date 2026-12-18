@@ -9,10 +9,16 @@ const LS_HISTORY = 'stalo_hub_history_v1';
 const LS_SETTINGS = 'stalo_hub_settings_v1';
 const LS_PROCESSED_COUNT = 'stalo_hub_processed_files_v1';
 
+export const DEFAULT_BENTO_ORDER = ['hero', 'studios', 'recent', 'quick'];
+
 export const DEFAULT_HUB_SETTINGS: HubSettings = {
   theme: 'dark',
   appearance: 'liquid',
   glassIntensity: 75,
+  accentColor: '#9270E8',
+  animationIntensity: 85,
+  reduceEffects: false,
+  bentoOrder: DEFAULT_BENTO_ORDER,
   language: 'pt-BR',
   sidebarCollapsed: false,
   saveHistory: true,
@@ -114,7 +120,9 @@ function writeLsJson<T>(key: string, value: T): void {
 export function loadInitialHubStateSync(): PersistedHubState {
   const legacyTheme = (() => {
     try {
-      return localStorage.getItem('stalo_theme') === 'light' ? 'light' : 'dark';
+      const stored = localStorage.getItem('stalo_theme');
+      if (stored === 'light' || stored === 'dark' || stored === 'midnight') return stored;
+      return 'dark';
     } catch {
       return 'dark';
     }
@@ -136,6 +144,10 @@ export function loadInitialHubStateSync(): PersistedHubState {
     theme: legacyTheme,
     ...(storedAppearance ? { appearance: storedAppearance } : {}),
     ...storedSettings,
+    bentoOrder:
+      Array.isArray(storedSettings.bentoOrder) && storedSettings.bentoOrder.length > 0
+        ? storedSettings.bentoOrder
+        : DEFAULT_BENTO_ORDER,
   };
 
   return {

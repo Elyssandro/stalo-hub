@@ -86,40 +86,42 @@ export const HubCatalogView: React.FC<HubCatalogViewProps> = ({ lockedCategory }
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}
               placeholder="Filtrar por nome ou palavra-chave..."
-              className="w-full h-10 pl-10 pr-3 rounded-xl bg-white/80 dark:bg-[#121E36]/75 border border-[#DCEEF7] dark:border-[#283E67] text-xs text-[#10203A] dark:text-white placeholder:text-[#7E92AA] focus:outline-hidden focus:border-[#9270E8]"
+              className="w-full h-11 sm:h-10 pl-10 pr-3 rounded-xl bg-white/80 dark:bg-[#121E36]/75 border border-[#DCEEF7] dark:border-[#283E67] text-base sm:text-xs text-[#10203A] dark:text-white placeholder:text-[#7E92AA] focus:outline-hidden focus:border-[var(--ac,#9270E8)]"
             />
           </div>
 
           {/* Availability Filter (Liquid Glass Sliding Lens Tabs) */}
           <div className="flex items-center gap-2 flex-wrap">
             <span className="inline-flex items-center gap-1 text-xs font-medium text-[#5B6D85] dark:text-[#9FB4CF]">
-              <Filter className="w-3.5 h-3.5 text-[#9270E8] dark:text-[#A78BFA]" />
+              <Filter className="w-3.5 h-3.5 text-[var(--ac,#9270E8)]" />
               <span>Estado:</span>
             </span>
-            <StaloTabs<ToolAvailability | 'todas'>
-              aria-label="Filtrar ferramentas por disponibilidade"
-              size="sm"
-              value={availabilityFilter}
-              onValueChange={setAvailabilityFilter}
-              options={[
-                { value: 'todas', label: 'Todos' },
-                { value: 'disponivel', label: 'Disponível' },
-                { value: 'em_desenvolvimento', label: 'Em breve' },
-                { value: 'indisponivel', label: 'Indisponível' },
-              ]}
-            />
+            <div className="max-w-full overflow-x-auto no-scrollbar">
+              <StaloTabs<ToolAvailability | 'todas'>
+                aria-label="Filtrar ferramentas por disponibilidade"
+                size="sm"
+                value={availabilityFilter}
+                onValueChange={setAvailabilityFilter}
+                options={[
+                  { value: 'todas', label: 'Todos' },
+                  { value: 'disponivel', label: 'Disponível' },
+                  { value: 'em_desenvolvimento', label: 'Em breve' },
+                  { value: 'indisponivel', label: 'Indisponível' },
+                ]}
+              />
+            </div>
           </div>
         </div>
 
         {/* Category Filter Tabs when viewing full catalog */}
         {!lockedCategory && (
-          <div className="flex items-center gap-1.5 overflow-x-auto pt-2.5 border-t border-[#DCEEF7] dark:border-[#253A61]">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2.5 border-t border-[#DCEEF7] dark:border-[#253A61]">
             <button
               type="button"
               onClick={() => setSelectedCategory('todas')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 selectedCategory === 'todas'
-                  ? 'bg-[#EAE1FF] dark:bg-[#9270E8]/25 text-[#6F49D8] dark:text-[#EAE1FF]'
+                  ? 'bg-[var(--ac-soft)] text-[var(--ac,#9270E8)]'
                   : 'text-[#5B6D85] dark:text-[#9FB4CF] hover:bg-white/70 dark:hover:bg-[#192948]'
               }`}
             >
@@ -167,7 +169,7 @@ export const HubCatalogView: React.FC<HubCatalogViewProps> = ({ lockedCategory }
           </div>
         </StaloPanel>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 min-[390px]:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
           {filteredTools.map((tool) => (
             <HubToolCard
               key={tool.id}

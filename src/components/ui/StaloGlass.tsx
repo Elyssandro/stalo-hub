@@ -464,8 +464,8 @@ export const StaloSwitch: React.FC<StaloSwitchProps> = ({
             checked={checked}
             onChange={onChange}
             label=""
-            theme={settings.theme}
-            color="#9270E8"
+            theme={settings.theme === 'light' ? 'light' : 'dark'}
+            color={settings.accentColor || '#9270E8'}
             size={size}
             disabled={disabled}
           />
@@ -544,8 +544,8 @@ export const StaloSlider: React.FC<StaloSliderProps> = ({
           max={max}
           step={step}
           label={unit ? `${label} (${unit})` : label}
-          theme={settings.theme}
-          color="#9270E8"
+          theme={settings.theme === 'light' ? 'light' : 'dark'}
+          color={settings.accentColor || '#9270E8'}
           size="sm"
           showValue
         />
@@ -839,7 +839,7 @@ const FrostedSlideToConfirm: React.FC<{
         setDragging(false);
         if (status === 'idle') setProgress(0);
       }}
-      className="relative h-10 w-64 sm:w-72 rounded-full select-none touch-none overflow-hidden bg-white/65 dark:bg-[#192948]/70 backdrop-blur-md border border-white/80 dark:border-[#8DD4EB]/22 shadow-[inset_0_1px_2px_rgba(15,35,66,0.12)] cursor-grab active:cursor-grabbing outline-none focus-visible:ring-2 focus-visible:ring-[#9270E8]"
+      className="relative h-10 w-full max-w-[260px] sm:w-72 rounded-full select-none touch-none overflow-hidden bg-white/65 dark:bg-[#192948]/70 backdrop-blur-md border border-white/80 dark:border-[#8DD4EB]/22 shadow-[inset_0_1px_2px_rgba(15,35,66,0.12)] cursor-grab active:cursor-grabbing outline-none focus-visible:ring-2 focus-visible:ring-[#9270E8]"
     >
       <div
         className={cn(
@@ -960,7 +960,7 @@ export const StaloSlideToConfirm: React.FC<StaloSlideToConfirmProps> = ({
         resetAfter={1800}
         onConfirm={onConfirm}
         fillClassName={destructive ? 'bg-rose-600 text-white' : 'bg-[#9270E8] text-white'}
-        className="w-64 sm:w-72"
+        className="w-full max-w-[260px] sm:w-72"
       >
         {label}
       </GlassSlideToConfirm>

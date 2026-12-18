@@ -138,14 +138,20 @@ export interface HubSessionArtifact {
   toolName: string;
   createdAt: string;
   downloadUrl: string;
+  thumbnailUrl?: string;
 }
 
 export type AppearanceMode = 'classic' | 'liquid' | 'liquid-webgl';
+export type ThemeMode = 'dark' | 'light' | 'midnight';
 
 export interface HubSettings {
-  theme: 'dark' | 'light';
+  theme: ThemeMode;
   appearance: AppearanceMode;
   glassIntensity: number;
+  accentColor: string;
+  animationIntensity: number;
+  reduceEffects: boolean;
+  bentoOrder: string[];
   language: 'pt-BR';
   sidebarCollapsed: boolean;
   saveHistory: boolean;

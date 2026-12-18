@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { applyCropMarksToPdf, CropMarksResult } from '../../lib/pdfCropMarks';
 import { useHub } from '../../context/HubContext';
+import { ZoomablePreview } from '../ui/ZoomablePreview';
 
 const MM_PER_PT = 25.4 / 72;
 
@@ -371,7 +372,7 @@ export const CropMarksGeneratorTool: React.FC = () => {
           type="button"
           disabled={!pdfInfo || processing}
           onClick={handleGenerate}
-          className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          className="w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
           {processing ? (
             <>
@@ -403,17 +404,23 @@ export const CropMarksGeneratorTool: React.FC = () => {
             </div>
           </div>
 
-          <CropMarksPreviewSvg
-            srcW={previewSrcW}
-            srcH={previewSrcH}
-            extraMargin={extraMarginMm}
-            trimInset={trimInsetMm}
-            markLen={markLengthMm}
-            markOffset={markOffsetMm}
-            showCorners={addCornerCropMarks}
-            showFold={addCenterFoldMarks}
-            showReg={addRegistrationTargets}
-          />
+          <ZoomablePreview
+            title="Prévia Esquemática de Corte e Registro"
+            subtitle={`TrimBox: ${(previewSrcW - trimInsetMm * 2).toFixed(1)}×${(previewSrcH - trimInsetMm * 2).toFixed(1)} mm · Folha: ${previewFinalW.toFixed(1)}×${previewFinalH.toFixed(1)} mm`}
+            contentClassName="w-full"
+          >
+            <CropMarksPreviewSvg
+              srcW={previewSrcW}
+              srcH={previewSrcH}
+              extraMargin={extraMarginMm}
+              trimInset={trimInsetMm}
+              markLen={markLengthMm}
+              markOffset={markOffsetMm}
+              showCorners={addCornerCropMarks}
+              showFold={addCenterFoldMarks}
+              showReg={addRegistrationTargets}
+            />
+          </ZoomablePreview>
         </div>
 
         {resultInfo && downloadUrl && (

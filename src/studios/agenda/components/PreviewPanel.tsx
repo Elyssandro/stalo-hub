@@ -15,6 +15,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { renderSheetToCanvas } from '../engine/agendaEngine';
 import { AgendaConfig, PageKind, SheetLayout, SheetSide } from '../engine/types';
 
@@ -59,6 +60,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
   const [zoomMode, setZoomMode] = useState<'fit' | number>('fit');
   const [showGuides, setShowGuides] = useState(true);
   const [pageInput, setPageInput] = useState('1');
+  const [isFullscreenPreview, setIsFullscreenPreview] = useState(false);
 
   const activeLayout = previewMode === 'sheet' ? sheetLayout : singleLayout;
   const activeSides = previewMode === 'sheet' ? sheetSides : singleSides;
@@ -219,12 +221,12 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => setZoomMode('fit')}
-            aria-label="Ajustar à área de visualização"
-            title="Ajustar à tela"
+            onClick={() => setIsFullscreenPreview((v) => !v)}
+            aria-label={isFullscreenPreview ? 'Sair da tela cheia' : 'Pré-visualizar em tela cheia'}
+            title={isFullscreenPreview ? 'Sair da tela cheia' : 'Tela cheia'}
             className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
-              zoomMode === 'fit'
-                ? 'bg-slate-100 text-violet-700 dark:bg-slate-800 dark:text-violet-400'
+              isFullscreenPreview
+                ? 'bg-violet-600 text-white'
                 : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
             }`}
           >
@@ -275,10 +277,31 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
         </div>
       </div>
 
-      {/* Paper preview stage */}
-      <div className="preview-mat relative flex-1 overflow-auto p-5 sm:p-7 flex flex-col items-center justify-center min-h-[360px]">
+      {/* Paper preview stage with two-finger pinch-to-zoom & fullscreen */}
+      <div
+        data-glass-skip=""
+        className={
+          isFullscreenPreview
+            ? 'fixed inset-0 z-[160] bg-slate-950/95 flex flex-col pt-safe pb-safe'
+            : 'preview-mat relative flex-1 overflow-hidden flex flex-col items-center justify-center min-h-[340px]'
+        }
+      >
+        {isFullscreenPreview && (
+          <div className="flex items-center justify-between px-4 py-3 bg-slate-900/90 border-b border-slate-800 text-white shrink-0">
+            <span className="text-xs font-bold truncate">
+              {currentSideLabel} {activeLayout ? `· ${activeLayout.W} × ${activeLayout.H} mm` : ''}
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsFullscreenPreview(false)}
+              className="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold"
+            >
+              Fechar tela cheia
+            </button>
+          </div>
+        )}
         {errorMessage ? (
-          <div className="max-w-sm rounded-xl border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-900 p-6 text-center shadow-sm">
+          <div className="max-w-sm rounded-xl border border-rose-200 dark:border-rose-900/60 bg-white dark:bg-slate-900 p-6 m-4 text-center shadow-sm">
             <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400">
               <AlertTriangle className="h-5 w-5" />
             </div>
@@ -290,48 +313,68 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
             </p>
           </div>
         ) : (
-          <div className="flex flex-col items-center max-w-full">
-            {/* Sheet / Page header info above paper */}
-            {activeLayout && (
-              <div className="mb-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11.5px] font-mono tabular-nums text-slate-600 dark:text-slate-400">
-                <span className="font-medium text-slate-800 dark:text-slate-200">
-                  {currentSideLabel}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  {activeLayout.W} × {activeLayout.H} mm ({orientationLabel})
-                </span>
-                {previewMode === 'sheet' && (
-                  <>
+          <TransformWrapper
+            initialScale={1}
+            minScale={0.6}
+            maxScale={4.5}
+            centerOnInit
+            pinch={{ step: 5 }}
+            doubleClick={{ mode: 'toggle', step: 1.5 }}
+          >
+            <TransformComponent
+              wrapperStyle={{ width: '100%', height: '100%', flex: 1 }}
+              contentStyle={{
+                width: '100%',
+                minHeight: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '16px',
+              }}
+            >
+              <div className="flex flex-col items-center max-w-full">
+                {activeLayout && (
+                  <div className="mb-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-400">
+                    <span className="font-medium text-slate-800 dark:text-slate-200">
+                      {currentSideLabel}
+                    </span>
                     <span aria-hidden="true">·</span>
                     <span>
-                      Miolo {activeLayout.w} × {activeLayout.h} mm
+                      {activeLayout.W} × {activeLayout.H} mm ({orientationLabel})
                     </span>
-                  </>
+                    {previewMode === 'sheet' && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          Miolo {activeLayout.w} × {activeLayout.h} mm
+                        </span>
+                      </>
+                    )}
+                  </div>
                 )}
-              </div>
-            )}
 
-            {/* Realistic paper surface */}
-            <div
-              className="paper-shadow bg-white transition-transform duration-150 ease-out origin-top"
-              style={
-                zoomMode === 'fit'
-                  ? { width: '100%', maxWidth: activeLayout && activeLayout.W > activeLayout.H ? '560px' : '400px' }
-                  : {
-                      width: `${Math.round(
-                        (activeLayout ? activeLayout.W : 210) * 1.9 * zoomMode
-                      )}px`,
-                    }
-              }
-            >
-              <canvas
-                ref={canvasRef}
-                className="block w-full h-auto"
-                aria-label="Pré-visualização vetorial da página da agenda"
-              />
-            </div>
-          </div>
+                <div
+                  className="paper-shadow bg-white transition-transform duration-150 ease-out origin-top"
+                  style={
+                    zoomMode === 'fit'
+                      ? { width: '100%', maxWidth: activeLayout && activeLayout.W > activeLayout.H ? '560px' : '400px' }
+                      : {
+                          width: `${Math.round(
+                            (activeLayout ? activeLayout.W : 210) * 1.9 * zoomMode
+                          )}px`,
+                        }
+                  }
+                >
+                  <canvas
+                    ref={canvasRef}
+                    className="block w-full h-auto"
+                    aria-label="Pré-visualização vetorial da página da agenda"
+                  />
+                </div>
+              </div>
+            </TransformComponent>
+          </TransformWrapper>
         )}
       </div>
 
