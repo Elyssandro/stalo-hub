@@ -50,8 +50,8 @@ interface HubHeaderProps {
 
 const APPEARANCE_LABELS: Record<AppearanceMode, string> = {
   classic: 'Clássico',
-  liquid: 'Liquid Glass',
-  'liquid-webgl': 'Liquid Glass WebGL2',
+  liquid: 'STALO Glass',
+  'liquid-webgl': 'STALO Glass WebGL2',
 };
 
 export const HubHeader: React.FC<HubHeaderProps> = ({ onOpenMobileMenu }) => {
@@ -191,14 +191,14 @@ export const HubHeader: React.FC<HubHeaderProps> = ({ onOpenMobileMenu }) => {
     },
     {
       id: 'liquid',
-      label: 'Liquid Glass',
+      label: 'STALO Glass',
       icon: <Droplets className="w-3.5 h-3.5 text-[var(--ac,#9270E8)]" />,
       active: settings.appearance === 'liquid',
       onSelect: () => setAppearance('liquid'),
     },
     {
       id: 'liquid-webgl',
-      label: 'Liquid Glass WebGL2',
+      label: 'STALO Glass WebGL2',
       icon: <Sparkles className="w-3.5 h-3.5 text-[var(--ac,#9270E8)]" />,
       active: settings.appearance === 'liquid-webgl',
       onSelect: () => setAppearance('liquid-webgl'),

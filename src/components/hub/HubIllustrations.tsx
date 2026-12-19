@@ -1,9 +1,12 @@
 import React from 'react';
+import { motion } from 'motion/react';
 
 /**
- * Custom editorial vector studio illustrations strictly tailored to STALO HUB
- * (visual communication, prepress registration, color swatches, digital sheets)
- * in the brand palette (#DDF2FA, #BDE8F5, #8DD4EB, #9270E8, #A78BFA, #EAE1FF, navy & white).
+ * Animated prepress & graphic design vector compositions for STALO Glass.
+ * Replaces clock motifs with authentic print production elements:
+ * - Imposition sheet grid & precision crop marks
+ * - CMYK color swatches & registration crosshairs
+ * - Vector bezier pen curve & artboard layers
  */
 
 export const WelcomeStudioIllustration: React.FC<{ className?: string }> = ({
@@ -11,153 +14,115 @@ export const WelcomeStudioIllustration: React.FC<{ className?: string }> = ({
 }) => {
   return (
     <svg
-      viewBox="0 0 280 170"
+      viewBox="0 0 220 124"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       aria-hidden="true"
     >
-      {/* Subtle ground shadow */}
-      <ellipse
-        cx="145"
-        cy="152"
-        rx="116"
-        ry="7"
-        fill="#BDE8F5"
-        className="dark:fill-[#0B152A]"
-        opacity="0.7"
-      />
+      <defs>
+        <linearGradient id="staloSheetGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#9270E8" stopOpacity="0.24" />
+          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.2" />
+        </linearGradient>
+        <linearGradient id="staloBezierGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#38BDF8" />
+          <stop offset="50%" stopColor="#9270E8" />
+          <stop offset="100%" stopColor="#C084FC" />
+        </linearGradient>
+      </defs>
 
-      {/* Potted studio plant on left */}
-      <path
-        d="M36 118C30 105 24 102 22 92C30 94 36 102 38 115"
-        fill="#8DD4EB"
-      />
-      <path
-        d="M40 116C40 100 47 89 52 84C52 96 48 107 43 117"
-        fill="#9270E8"
-      />
-      <path
-        d="M39 118C34 104 33 93 36 84C42 93 43 105 42 118"
-        fill="#A78BFA"
-      />
-      <path
-        d="M29 116H51L47.5 149C47.2 150.7 45.8 152 44.1 152H35.9C34.2 152 32.8 150.7 32.5 149L29 116Z"
-        fill="#EAE1FF"
-        stroke="#9270E8"
-        strokeWidth="1.8"
-      />
-      <rect x="27" y="113" width="26" height="6" rx="3" fill="#9270E8" />
+      {/* Back tilted swatch fan (CMYK + STALO Violet) */}
+      <motion.g
+        animate={{ rotate: [0, -3.5, 0] }}
+        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+        style={{ originX: '44px', originY: '98px' }}
+      >
+        <rect x="18" y="34" width="26" height="68" rx="7" transform="rotate(-18 18 34)" fill="#06B6D4" opacity="0.88" />
+        <rect x="26" y="28" width="26" height="68" rx="7" transform="rotate(-8 26 28)" fill="#EC4899" opacity="0.82" />
+        <rect x="35" y="24" width="26" height="68" rx="7" fill="#FACC15" opacity="0.88" />
+        <circle cx="48" cy="82" r="3.2" fill="#FFFFFF" opacity="0.9" />
+      </motion.g>
 
-      {/* Oversized Prepress Registration / Studio Dial */}
-      <rect x="114" y="10" width="22" height="10" rx="3" fill="#8DD4EB" />
-      <rect x="108" y="6" width="34" height="7" rx="3.5" fill="#9270E8" />
-      <circle
-        cx="125"
-        cy="86"
-        r="62"
-        fill="#DDF2FA"
-        className="dark:fill-[#203358]"
-        stroke="#8DD4EB"
-        strokeWidth="6"
-      />
-      <circle
-        cx="125"
-        cy="86"
-        r="49"
-        fill="#EAE1FF"
-        className="dark:fill-[#2B2659]"
-      />
-      <circle
-        cx="125"
-        cy="86"
-        r="39"
-        fill="#FFFFFF"
-        className="dark:fill-[#162441]"
-        opacity="0.72"
-      />
+      {/* Main Print Artboard / Imposition Sheet */}
+      <motion.g
+        animate={{ y: [0, -3.5, 0] }}
+        transition={{ duration: 4.8, repeat: Infinity, ease: 'easeInOut' }}
+      >
+        <rect
+          x="58"
+          y="16"
+          width="116"
+          height="90"
+          rx="12"
+          fill="#FFFFFF"
+          className="dark:fill-[#162544]"
+          stroke="#8DD4EB"
+          strokeWidth="1.6"
+        />
+        <rect
+          x="66"
+          y="24"
+          width="100"
+          height="74"
+          rx="6"
+          fill="url(#staloSheetGrad)"
+          stroke="#9270E8"
+          strokeDasharray="3 3"
+          strokeWidth="1.1"
+        />
 
-      {/* Color wheel & registration ticks inside dial */}
-      <path
-        d="M125 47A39 39 0 0 1 164 86H125V47Z"
-        fill="#BDE8F5"
-        className="dark:fill-[#2D4D7B]"
-      />
-      <path
-        d="M125 86H164A39 39 0 0 1 125 125V86Z"
-        fill="#A78BFA"
-        opacity="0.35"
-      />
-      {/* Crosshairs & registration ticks */}
-      <line x1="125" y1="42" x2="125" y2="52" stroke="#9270E8" strokeWidth="2.5" strokeLinecap="round" />
-      <line x1="125" y1="120" x2="125" y2="130" stroke="#9270E8" strokeWidth="2.5" strokeLinecap="round" />
-      <line x1="81" y1="86" x2="91" y2="86" stroke="#9270E8" strokeWidth="2.5" strokeLinecap="round" />
-      <line x1="159" y1="86" x2="169" y2="86" stroke="#9270E8" strokeWidth="2.5" strokeLinecap="round" />
+        {/* Precision Corner Crop Marks */}
+        <path d="M53 24H60M66 11V18" stroke="#9270E8" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M179 24H172M166 11V18" stroke="#9270E8" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M53 98H60M66 111V104" stroke="#9270E8" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M179 98H172M166 111V104" stroke="#9270E8" strokeWidth="1.6" strokeLinecap="round" />
 
-      {/* Dial needle */}
-      <path
-        d="M125 86L104 67"
-        stroke="#172554"
-        className="dark:stroke-[#DDF2FA]"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M125 86L146 86"
-        stroke="#9270E8"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-      />
-      <circle cx="125" cy="86" r="5.5" fill="#9270E8" />
-      <circle cx="125" cy="86" r="2.2" fill="#FFFFFF" />
+        {/* 2x2 Imposition Layout Poses inside sheet */}
+        <rect x="74" y="32" width="38" height="26" rx="4" fill="#FFFFFF" className="dark:fill-[#1F345D]" opacity="0.92" />
+        <rect x="120" y="32" width="38" height="26" rx="4" fill="#FFFFFF" className="dark:fill-[#1F345D]" opacity="0.92" />
+        <rect x="74" y="64" width="38" height="26" rx="4" fill="#FFFFFF" className="dark:fill-[#1F345D]" opacity="0.92" />
+        <rect x="120" y="64" width="38" height="26" rx="4" fill="#FFFFFF" className="dark:fill-[#1F345D]" opacity="0.92" />
 
-      {/* Seated Designer Character at Laptop */}
-      {/* Legs / trousers in baby-blue & deep navy */}
-      <path
-        d="M158 134C178 130 198 132 216 141L234 148L227 152H165C153 152 149 140 158 134Z"
-        fill="#8DD4EB"
-      />
-      <path
-        d="M229 144L244 152H223L229 144Z"
-        fill="#172554"
-        className="dark:fill-[#A78BFA]"
-      />
-      <path
-        d="M180 144L198 152H177L180 144Z"
-        fill="#172554"
-        className="dark:fill-[#8DD4EB]"
-      />
+        {/* Animated Vector Bezier Curve & Anchor Nodes */}
+        <motion.path
+          d="M78 82 C 94 34, 134 90, 154 40"
+          stroke="url(#staloBezierGrad)"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+          fill="none"
+          initial={{ pathLength: 0.7 }}
+          animate={{ pathLength: [0.65, 1, 0.65] }}
+          transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        <line x1="78" y1="82" x2="94" y2="52" stroke="#38BDF8" strokeWidth="1.2" opacity="0.8" />
+        <line x1="154" y1="40" x2="136" y2="66" stroke="#A78BFA" strokeWidth="1.2" opacity="0.8" />
+        <circle cx="94" cy="52" r="2.6" fill="#38BDF8" />
+        <circle cx="136" cy="66" r="2.6" fill="#A78BFA" />
+        <rect x="74.5" y="78.5" width="7" height="7" rx="1.8" fill="#FFFFFF" stroke="#9270E8" strokeWidth="1.8" />
+        <rect x="150.5" y="36.5" width="7" height="7" rx="1.8" fill="#FFFFFF" stroke="#38BDF8" strokeWidth="1.8" />
+      </motion.g>
 
-      {/* Torso in purple */}
-      <path
-        d="M156 101C156 91 166 86 175 91C182 95 186 112 184 129L157 135C151 124 152 110 156 101Z"
-        fill="#9270E8"
-      />
+      {/* Rotating Prepress Registration Target (Right) */}
+      <motion.g
+        animate={{ rotate: 360 }}
+        transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
+        style={{ originX: '192px', originY: '42px' }}
+      >
+        <circle cx="192" cy="42" r="14" stroke="#9270E8" strokeWidth="1.6" strokeDasharray="4 3" />
+        <circle cx="192" cy="42" r="7" stroke="#38BDF8" strokeWidth="1.6" />
+        <line x1="192" y1="22" x2="192" y2="62" stroke="#9270E8" strokeWidth="1.4" strokeLinecap="round" />
+        <line x1="172" y1="42" x2="212" y2="42" stroke="#38BDF8" strokeWidth="1.4" strokeLinecap="round" />
+        <circle cx="192" cy="42" r="2.6" fill="#9270E8" />
+      </motion.g>
 
-      {/* Head & friendly hair */}
-      <circle cx="171" cy="74" r="9.5" fill="#F6D5C4" />
-      <path
-        d="M161 73C161 65 167 61 174 62C180 63 182 68 180 73C177 69 171 69 167 74C165 78 162 81 159 83C158 79 159 76 161 73Z"
-        fill="#172554"
-        className="dark:fill-[#091224]"
-      />
-
-      {/* Arm reaching to laptop */}
-      <path
-        d="M172 104C179 112 188 117 202 118"
-        stroke="#A78BFA"
-        strokeWidth="7"
-        strokeLinecap="round"
-      />
-      <circle cx="204" cy="118" r="3.5" fill="#F6D5C4" />
-
-      {/* Laptop on knees */}
-      <path
-        d="M196 121H226L234 94H229L222 117H196V121Z"
-        fill="#172554"
-        className="dark:fill-[#DDF2FA]"
-      />
-      <rect x="195" y="119" width="28" height="3.5" rx="1.75" fill="#9270E8" />
+      {/* CMYK Ink Calibration Bar (Bottom Right) */}
+      <g transform="translate(178 78)">
+        <rect x="0" y="0" width="8" height="24" rx="3" fill="#06B6D4" />
+        <rect x="10" y="4" width="8" height="20" rx="3" fill="#EC4899" />
+        <rect x="20" y="8" width="8" height="16" rx="3" fill="#FACC15" />
+        <rect x="30" y="2" width="8" height="22" rx="3" fill="#172554" className="dark:fill-[#CBD5E1]" />
+      </g>
     </svg>
   );
 };
@@ -167,177 +132,143 @@ export const SideStudioIllustration: React.FC<{ className?: string }> = ({
 }) => {
   return (
     <svg
-      viewBox="0 0 280 205"
+      viewBox="0 0 260 164"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       aria-hidden="true"
     >
-      {/* Floating prepress guide cards in background */}
-      <rect
-        x="12"
-        y="46"
-        width="54"
-        height="72"
-        rx="10"
-        transform="rotate(-8 12 46)"
-        fill="#FFFFFF"
-        className="dark:fill-[#1F335A]"
-        opacity="0.92"
-      />
-      <rect
-        x="22"
-        y="58"
-        width="34"
-        height="6"
-        rx="3"
-        transform="rotate(-8 22 58)"
-        fill="#9270E8"
-      />
-      <rect
-        x="24"
-        y="71"
-        width="24"
-        height="4"
-        rx="2"
-        transform="rotate(-8 24 71)"
-        fill="#8DD4EB"
-      />
-      <rect
-        x="26"
-        y="80"
-        width="30"
-        height="22"
-        rx="5"
-        transform="rotate(-8 26 80)"
-        fill="#EAE1FF"
-        className="dark:fill-[#2D285E]"
-      />
+      <defs>
+        <linearGradient id="staloTrimBeam" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#38BDF8" stopOpacity="0" />
+          <stop offset="50%" stopColor="#9270E8" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="staloGlassSheet" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#9270E8" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#06B6D4" stopOpacity="0.18" />
+        </linearGradient>
+      </defs>
 
-      {/* Oversized Circular Gauge / Press Wheel */}
-      <rect x="86" y="42" width="18" height="10" rx="3" fill="#9270E8" />
-      <rect x="80" y="37" width="30" height="7" rx="3.5" fill="#172554" className="dark:fill-[#8DD4EB]" />
-      <circle
-        cx="95"
-        cy="121"
-        r="68"
-        fill="#FFFFFF"
-        className="dark:fill-[#1D2F52]"
-        stroke="#8DD4EB"
-        strokeWidth="7"
-      />
-      <circle
-        cx="95"
-        cy="121"
-        r="54"
-        fill="#EAE1FF"
-        className="dark:fill-[#282658]"
-      />
-      <path
-        d="M95 67A54 54 0 0 1 149 121H95V67Z"
-        fill="#DDF2FA"
-        className="dark:fill-[#24436D]"
-      />
-      <path
-        d="M95 121L75 103"
-        stroke="#9270E8"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
-      <path
-        d="M95 121L120 121"
-        stroke="#172554"
-        className="dark:stroke-[#FFFFFF]"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-      />
-      <circle cx="95" cy="121" r="6" fill="#9270E8" />
-
-      {/* Ground base */}
+      {/* Soft ambient shadow */}
       <ellipse
-        cx="148"
-        cy="191"
-        rx="110"
+        cx="130"
+        cy="148"
+        rx="96"
         ry="7"
         fill="#8DD4EB"
-        className="dark:fill-[#0B152A]"
+        className="dark:fill-[#091226]"
         opacity="0.45"
       />
 
-      {/* Active Studio Creator beside the dial */}
-      {/* Back leg */}
-      <path
-        d="M174 125L204 146L194 176L186 173L192 149L165 134Z"
-        fill="#FFFFFF"
-        className="dark:fill-[#DDF2FA]"
-      />
-      {/* Front leg */}
-      <path
-        d="M161 124L153 162L141 186L133 182L143 156L149 121Z"
-        fill="#FFFFFF"
-        className="dark:fill-[#BDE8F5]"
-      />
-      {/* Shoes */}
-      <ellipse cx="136" cy="187" rx="8" ry="4" fill="#9270E8" />
-      <ellipse cx="192" cy="178" rx="8" ry="4" fill="#172554" className="dark:fill-[#A78BFA]" />
+      {/* Background Layered Print Proof Sheet */}
+      <motion.g
+        animate={{ y: [0, -3, 0] }}
+        transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
+      >
+        <rect
+          x="30"
+          y="22"
+          width="148"
+          height="112"
+          rx="14"
+          fill="#FFFFFF"
+          className="dark:fill-[#1A2D50]"
+          stroke="#8DD4EB"
+          strokeWidth="1.6"
+        />
 
-      {/* Torso jacket in vibrant purple */}
-      <path
-        d="M148 75C148 64 166 61 174 71L183 116C184 123 176 128 167 128H154C147 128 144 120 146 112L148 75Z"
-        fill="#9270E8"
-      />
-      {/* Inner collar */}
-      <path d="M158 67L166 75L169 65Z" fill="#EAE1FF" />
+        {/* Bleed frame (dashed) */}
+        <rect
+          x="42"
+          y="34"
+          width="124"
+          height="88"
+          rx="7"
+          fill="url(#staloGlassSheet)"
+          stroke="#9270E8"
+          strokeWidth="1.2"
+          strokeDasharray="4 3"
+        />
 
-      {/* Left arm gesturing */}
-      <path
-        d="M148 76L122 86L114 78"
-        stroke="#A78BFA"
-        strokeWidth="8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {/* Right arm holding layout sheet */}
-      <path
-        d="M174 78L201 94L215 84"
-        stroke="#A78BFA"
-        strokeWidth="8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+        {/* Crop Marks at all 4 corners */}
+        <path d="M24 34H35M42 16V27" stroke="#9270E8" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M184 34H173M166 16V27" stroke="#9270E8" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M24 122H35M42 140V129" stroke="#9270E8" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M184 122H173M166 140V129" stroke="#9270E8" strokeWidth="1.8" strokeLinecap="round" />
 
-      {/* Layout Sheet held */}
-      <rect
-        x="212"
-        y="62"
-        width="32"
-        height="40"
-        rx="6"
-        transform="rotate(14 212 62)"
-        fill="#FFFFFF"
-        className="dark:fill-[#1F335A]"
-        stroke="#9270E8"
-        strokeWidth="2"
-      />
-      <line x1="216" y1="74" x2="233" y2="78" stroke="#8DD4EB" strokeWidth="2.5" strokeLinecap="round" />
-      <line x1="214" y1="82" x2="229" y2="86" stroke="#9270E8" strokeWidth="2.5" strokeLinecap="round" />
+        {/* 4-Up Sheet Imposition Cards */}
+        <rect x="50" y="42" width="50" height="33" rx="6" fill="#FFFFFF" className="dark:fill-[#223964]" stroke="#BDE8F5" strokeWidth="1" />
+        <rect x="108" y="42" width="50" height="33" rx="6" fill="#FFFFFF" className="dark:fill-[#223964]" stroke="#BDE8F5" strokeWidth="1" />
+        <rect x="50" y="81" width="50" height="33" rx="6" fill="#FFFFFF" className="dark:fill-[#223964]" stroke="#BDE8F5" strokeWidth="1" />
+        <rect x="108" y="81" width="50" height="33" rx="6" fill="#FFFFFF" className="dark:fill-[#223964]" stroke="#BDE8F5" strokeWidth="1" />
 
-      {/* Head & Hair */}
-      <circle cx="158" cy="52" r="10.5" fill="#F6D5C4" />
-      <path
-        d="M149 48C149 41 156 37 163 40C169 42 170 49 167 53C163 49 156 49 149 52Z"
-        fill="#172554"
-        className="dark:fill-[#081022]"
-      />
+        {/* Mini typography & graphic shapes on poses */}
+        <rect x="57" y="50" width="20" height="4.5" rx="2.25" fill="#9270E8" />
+        <rect x="57" y="58" width="32" height="3.5" rx="1.75" fill="#8DD4EB" />
+        <circle cx="88" cy="64" r="6" fill="#A78BFA" opacity="0.55" />
 
-      {/* Accent small plant on bottom-right */}
-      <path d="M242 176C239 165 242 155 246 150C248 160 247 168 245 176Z" fill="#9270E8" />
-      <path d="M246 176C250 165 256 158 261 155C259 166 254 172 248 176Z" fill="#8DD4EB" />
-      <rect x="236" y="174" width="18" height="15" rx="4" fill="#FFFFFF" className="dark:fill-[#1F335A]" stroke="#9270E8" strokeWidth="1.6" />
+        <rect x="115" y="50" width="22" height="4.5" rx="2.25" fill="#06B6D4" />
+        <rect x="115" y="58" width="30" height="3.5" rx="1.75" fill="#9270E8" opacity="0.6" />
+        <rect x="142" y="50" width="9" height="17" rx="3" fill="#EC4899" opacity="0.65" />
 
-      {/* Geometric subtle studio marks */}
-      <circle cx="58" cy="30" r="4" fill="#9270E8" opacity="0.6" />
-      <circle cx="212" cy="34" r="5" fill="#FFFFFF" className="dark:fill-[#8DD4EB]" opacity="0.7" />
+        <rect x="57" y="89" width="26" height="4.5" rx="2.25" fill="#38BDF8" />
+        <rect x="57" y="97" width="36" height="3.5" rx="1.75" fill="#A78BFA" opacity="0.7" />
+        <rect x="115" y="89" width="24" height="4.5" rx="2.25" fill="#9270E8" />
+        <rect x="115" y="97" width="34" height="3.5" rx="1.75" fill="#8DD4EB" />
+
+        {/* Animated Guillotine / Laser Trim Scanner Line */}
+        <motion.line
+          x1="40"
+          x2="168"
+          y1="78"
+          y2="78"
+          stroke="url(#staloTrimBeam)"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          animate={{ y: [-30, 32, -30] }}
+          transition={{ duration: 4.4, repeat: Infinity, ease: 'easeInOut' }}
+        />
+      </motion.g>
+
+      {/* Floating CMYK Swatch Card (Top Right) */}
+      <motion.g
+        animate={{ y: [0, 4, 0], rotate: [2, -1, 2] }}
+        transition={{ duration: 5.6, repeat: Infinity, ease: 'easeInOut' }}
+        style={{ originX: '216px', originY: '62px' }}
+      >
+        <rect
+          x="190"
+          y="24"
+          width="52"
+          height="74"
+          rx="11"
+          fill="#FFFFFF"
+          className="dark:fill-[#1F345C]"
+          stroke="#9270E8"
+          strokeWidth="1.5"
+        />
+        <rect x="197" y="32" width="38" height="11" rx="3.5" fill="#06B6D4" />
+        <rect x="197" y="46" width="38" height="11" rx="3.5" fill="#EC4899" />
+        <rect x="197" y="60" width="38" height="11" rx="3.5" fill="#FACC15" />
+        <rect x="197" y="74" width="38" height="11" rx="3.5" fill="#9270E8" />
+        <text x="200" y="93" className="fill-[#5B6D85] dark:fill-[#9FB4CF] text-[6.5px] font-mono font-bold">
+          CMYK · 300 DPI
+        </text>
+      </motion.g>
+
+      {/* Rotating Registration Mark Badge (Bottom Right) */}
+      <motion.g
+        animate={{ rotate: 360 }}
+        transition={{ duration: 16, repeat: Infinity, ease: 'linear' }}
+        style={{ originX: '216px', originY: '124px' }}
+      >
+        <circle cx="216" cy="124" r="15" fill="#EAE1FF" className="dark:fill-[#262254]" stroke="#9270E8" strokeWidth="1.6" />
+        <circle cx="216" cy="124" r="7.5" stroke="#38BDF8" strokeWidth="1.6" />
+        <line x1="216" y1="104" x2="216" y2="144" stroke="#9270E8" strokeWidth="1.5" strokeLinecap="round" />
+        <line x1="196" y1="124" x2="236" y2="124" stroke="#38BDF8" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="216" cy="124" r="2.6" fill="#172554" className="dark:fill-white" />
+      </motion.g>
     </svg>
   );
 };

@@ -4,6 +4,7 @@ import { HubToolDefinition } from '../../types/hub';
 import { getCategoryMeta, resolveEffectiveAvailability } from '../../core/catalog/toolCatalog';
 import { useHub } from '../../context/HubContext';
 import { HubIcon } from './HubIcon';
+import { useCardSpotlight } from '../ui/StaloGlass';
 
 interface HubToolCardProps {
   tool: HubToolDefinition;
@@ -29,6 +30,7 @@ export const HubToolCard: React.FC<HubToolCardProps> = ({
   const { aiApiReady, openTool, toggleFavorite, isFavorite, settings, appearanceState } = useHub();
   const isCompact = compact ?? settings.compactCards;
   const isGlass = appearanceState.effective !== 'classic';
+  const spotlightHandlers = useCardSpotlight(isGlass);
   const effectiveAvailability = resolveEffectiveAvailability(tool, aiApiReady);
   const category = getCategoryMeta(tool.category);
   const starred = isFavorite(tool.id);
@@ -47,8 +49,9 @@ export const HubToolCard: React.FC<HubToolCardProps> = ({
           openTool(tool);
         }
       }}
+      {...spotlightHandlers}
       className={`group rounded-[22px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hover:border-[var(--ac,#9270E8)] hub-card-shadow transition-all cursor-pointer flex flex-col justify-between min-w-0 ${
-        isGlass ? 'stalo-glass-surface stalo-glass-interactive' : ''
+        isGlass ? 'stalo-glass-surface stalo-glass-interactive stalo-spotlight-card' : ''
       } ${isCompact ? 'p-3.5 gap-2.5' : 'p-3.5 sm:p-5 gap-3'} ${!isAvailable ? 'opacity-80 hover:opacity-100' : ''}`}
     >
       <div className="space-y-2.5 sm:space-y-3 min-w-0">

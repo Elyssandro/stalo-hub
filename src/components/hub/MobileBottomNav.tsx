@@ -23,6 +23,7 @@ import {
   DrawerDescription,
 } from '../ui/drawer';
 import { StaloButton } from '../ui/StaloGlass';
+import { LucideAnimatedWrapper } from '../ui/LucideAnimated';
 
 /**
  * Floating Liquid Glass Mobile Bottom Navigation Bar (< md)
@@ -179,7 +180,12 @@ export const MobileBottomNav: React.FC = () => {
                 />
               )}
               <span className="relative z-10 flex items-center justify-center">
-                {item.icon}
+                <LucideAnimatedWrapper
+                  active={item.active}
+                  kind={item.id === 'estudios' || item.id === 'favoritos' ? 'sparkle' : 'lift'}
+                >
+                  {item.icon}
+                </LucideAnimatedWrapper>
                 {item.badge !== undefined && (
                   <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[var(--ac,#9270E8)] text-white text-[9px] font-bold flex items-center justify-center">
                     {item.badge > 9 ? '9+' : item.badge}

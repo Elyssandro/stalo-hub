@@ -83,11 +83,19 @@ export function detectGraphicsCapabilities(): GraphicsCapabilities {
         isLowPowerOrSoftware = true;
       }
 
-      // Heuristic for low-power mobile/entry-level devices
+      // Heuristic for low-power mobile/entry-level devices or data-saver mode
       try {
         const cores = navigator.hardwareConcurrency || 8;
-        const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
-        if (cores <= 4 || (typeof mem === 'number' && mem <= 3)) {
+        const navExt = navigator as Navigator & {
+          deviceMemory?: number;
+          connection?: { saveData?: boolean; effectiveType?: string };
+        };
+        const mem = navExt.deviceMemory;
+        const saveData = Boolean(navExt.connection?.saveData);
+        const slowNet =
+          navExt.connection?.effectiveType === '2g' ||
+          navExt.connection?.effectiveType === 'slow-2g';
+        if (cores <= 4 || (typeof mem === 'number' && mem <= 3) || saveData || slowNet) {
           isLowPowerOrSoftware = true;
         }
       } catch {
@@ -228,3 +236,10 @@ export function getDefaultAppearanceMode(): AppearanceMode {
   }
   return 'classic';
 }
+
+export function shouldUseHeavyShaders(reduceEffects = false): boolean {
+  if (reduceEffects) return false;
+  const caps = detectGraphicsCapabilities();
+  return caps.webgl2 && !caps.reducedMotion && !caps.isLowPowerOrSoftware;
+}
+

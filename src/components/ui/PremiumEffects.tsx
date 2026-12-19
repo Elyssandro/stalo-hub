@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion, useMotionValue, useSpring, useTransform, AnimatePresence } from 'motion/react';
+import NumberFlow, { type Format as NumberFlowFormat } from '@number-flow/react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -49,14 +50,15 @@ export const AuroraBackground: React.FC = () => {
 };
 
 /**
- * 2. NumberTicker (Magic UI inspired)
- * Smooth animated numeric counter with tabular-nums formatting.
+ * 2. NumberTicker powered by @number-flow/react
+ * Smooth rolling-digit animated numeric counter with pt-BR localization & tabular numerals.
  */
 interface NumberTickerProps {
   value: number;
   className?: string;
   suffix?: string;
   prefix?: string;
+  format?: NumberFlowFormat;
 }
 
 export const NumberTicker: React.FC<NumberTickerProps> = ({
@@ -64,49 +66,29 @@ export const NumberTicker: React.FC<NumberTickerProps> = ({
   className,
   suffix = '',
   prefix = '',
+  format,
 }) => {
-  const { settings } = useHub();
-  const [display, setDisplay] = useState<number>(value);
-  const prevRef = useRef<number>(value);
-
-  useEffect(() => {
-    if (settings.reduceEffects || settings.animationIntensity === 0) {
-      setDisplay(value);
-      prevRef.current = value;
-      return;
-    }
-
-    const from = prevRef.current;
-    const to = value;
-    if (from === to) return;
-
-    const duration = Math.max(220, Math.min(720, 480 * ((settings.animationIntensity ?? 85) / 100)));
-    const start = performance.now();
-    let rafId = 0;
-
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(Math.round(from + (to - from) * eased));
-      if (progress < 1) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        prevRef.current = to;
-      }
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [value, settings.reduceEffects, settings.animationIntensity]);
+  const { settings, appearanceState } = useHub();
+  const shouldAnimate =
+    !settings.reduceEffects &&
+    (settings.animationIntensity ?? 85) > 0 &&
+    !appearanceState.capabilities.reducedMotion;
 
   return (
-    <span className={cn('tabular-nums', className)}>
-      {prefix}
-      {display.toLocaleString('pt-BR')}
-      {suffix}
-    </span>
+    <NumberFlow
+      value={Number.isFinite(value) ? value : 0}
+      locales="pt-BR"
+      format={format}
+      prefix={prefix}
+      suffix={suffix}
+      animated={shouldAnimate}
+      willChange
+      className={cn('tabular-nums inline-flex items-baseline', className)}
+    />
   );
 };
+
+export { NumberFlow };
 
 /**
  * 3. Circular Theme Transition helper (Magic UI Animated Theme Toggler)

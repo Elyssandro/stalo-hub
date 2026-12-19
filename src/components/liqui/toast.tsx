@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Toast as BaseToast } from '@base-ui/react/toast';
 import { LiquiGlass, type LiquiGlassProps } from '@liqui-design/glass';
+import { toast as sonnerToast } from 'sonner';
 
 import { cn } from '@/src/lib/utils';
 
@@ -45,13 +46,16 @@ function dispatchToast(
   type: 'info' | 'success' | 'warning' | 'error',
   options?: ImperativeToastOptions
 ) {
-  if (!activeToastManager) return;
-  activeToastManager.add({
-    title,
-    description: options?.description,
-    type,
-    timeout: options?.timeout ?? 4000,
-  });
+  const duration = options?.timeout ?? 4000;
+  if (type === 'success') {
+    sonnerToast.success(title, { description: options?.description, duration });
+  } else if (type === 'warning') {
+    sonnerToast.warning(title, { description: options?.description, duration });
+  } else if (type === 'error') {
+    sonnerToast.error(title, { description: options?.description, duration });
+  } else {
+    sonnerToast.info(title, { description: options?.description, duration });
+  }
 }
 
 export const toast = {

@@ -152,6 +152,7 @@ export interface HubSettings {
   animationIntensity: number;
   reduceEffects: boolean;
   bentoOrder: string[];
+  hiddenBentoBlocks: string[];
   language: 'pt-BR';
   sidebarCollapsed: boolean;
   saveHistory: boolean;

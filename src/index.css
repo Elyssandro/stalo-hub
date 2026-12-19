@@ -228,154 +228,223 @@ body {
 [data-appearance="liquid-webgl"] .stalo-shell {
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.72) 0%,
-    rgba(244, 250, 254, 0.58) 55%,
-    rgba(236, 246, 255, 0.66) 100%
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(244, 250, 255, 0.62) 52%,
+    rgba(236, 245, 255, 0.72) 100%
   );
-  backdrop-filter: blur(calc(24px * var(--stalo-glass-intensity, 0.75))) saturate(1.45);
-  -webkit-backdrop-filter: blur(calc(24px * var(--stalo-glass-intensity, 0.75))) saturate(1.45);
-  border-color: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(calc(30px * var(--stalo-glass-intensity, 0.75))) saturate(1.75);
+  -webkit-backdrop-filter: blur(calc(30px * var(--stalo-glass-intensity, 0.75))) saturate(1.75);
+  border-color: rgba(255, 255, 255, 0.88);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0 rgba(141, 212, 235, 0.25),
-    0 32px 84px -24px rgba(15, 35, 66, 0.22);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(125, 211, 252, 0.32),
+    0 34px 90px -22px rgba(15, 35, 66, 0.24);
 }
 
 .dark[data-appearance="liquid"] .stalo-shell,
 .dark[data-appearance="liquid-webgl"] .stalo-shell {
   background: linear-gradient(
     145deg,
-    rgba(18, 30, 54, 0.74) 0%,
-    rgba(14, 24, 46, 0.62) 55%,
-    rgba(20, 34, 62, 0.72) 100%
+    rgba(16, 27, 52, 0.76) 0%,
+    rgba(12, 22, 44, 0.64) 55%,
+    rgba(22, 30, 62, 0.74) 100%
   );
-  backdrop-filter: blur(calc(26px * var(--stalo-glass-intensity, 0.75))) saturate(1.5);
-  -webkit-backdrop-filter: blur(calc(26px * var(--stalo-glass-intensity, 0.75))) saturate(1.5);
-  border-color: rgba(189, 232, 245, 0.2);
+  backdrop-filter: blur(calc(32px * var(--stalo-glass-intensity, 0.75))) saturate(1.75);
+  -webkit-backdrop-filter: blur(calc(32px * var(--stalo-glass-intensity, 0.75))) saturate(1.75);
+  border-color: rgba(189, 232, 245, 0.24);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 0 rgba(146, 112, 232, 0.14),
-    0 34px 92px -22px rgba(2, 6, 18, 0.8);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(146, 112, 232, 0.22),
+    0 38px 96px -22px rgba(2, 6, 18, 0.84);
 }
 
-/* Liquid Glass Header Surface */
+.midnight[data-appearance="liquid"] .stalo-shell,
+.midnight[data-appearance="liquid-webgl"] .stalo-shell {
+  background: linear-gradient(
+    145deg,
+    rgba(9, 13, 27, 0.82) 0%,
+    rgba(6, 10, 21, 0.72) 55%,
+    rgba(13, 17, 36, 0.8) 100%
+  );
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+/* STALO Glass Header Surface */
 [data-appearance="liquid"] .stalo-glass-header,
 [data-appearance="liquid-webgl"] .stalo-glass-header {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.66) 0%,
-    rgba(244, 250, 254, 0.48) 100%
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(244, 250, 255, 0.54) 100%
   );
-  backdrop-filter: blur(calc(20px * var(--stalo-glass-intensity, 0.75))) saturate(1.6);
-  -webkit-backdrop-filter: blur(calc(20px * var(--stalo-glass-intensity, 0.75))) saturate(1.6);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 8px 24px -16px rgba(15, 35, 66, 0.16);
+  backdrop-filter: blur(calc(24px * var(--stalo-glass-intensity, 0.75))) saturate(1.8);
+  -webkit-backdrop-filter: blur(calc(24px * var(--stalo-glass-intensity, 0.75))) saturate(1.8);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.76);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 10px 28px -16px rgba(15, 35, 66, 0.18);
 }
 
 .dark[data-appearance="liquid"] .stalo-glass-header,
 .dark[data-appearance="liquid-webgl"] .stalo-glass-header {
   background: linear-gradient(
     180deg,
-    rgba(22, 37, 68, 0.68) 0%,
-    rgba(16, 28, 52, 0.5) 100%
+    rgba(20, 34, 64, 0.74) 0%,
+    rgba(14, 26, 50, 0.58) 100%
   );
-  backdrop-filter: blur(calc(22px * var(--stalo-glass-intensity, 0.75))) saturate(1.6);
-  -webkit-backdrop-filter: blur(calc(22px * var(--stalo-glass-intensity, 0.75))) saturate(1.6);
-  border-bottom: 1px solid rgba(189, 232, 245, 0.14);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 10px 28px -16px rgba(2, 6, 18, 0.65);
+  backdrop-filter: blur(calc(26px * var(--stalo-glass-intensity, 0.75))) saturate(1.8);
+  -webkit-backdrop-filter: blur(calc(26px * var(--stalo-glass-intensity, 0.75))) saturate(1.8);
+  border-bottom: 1px solid rgba(189, 232, 245, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 12px 32px -16px rgba(2, 6, 18, 0.7);
 }
 
-/* Liquid Glass Sidebar Rail */
+/* STALO Glass Sidebar Rail */
 [data-appearance="liquid"] .stalo-glass-rail,
 [data-appearance="liquid-webgl"] .stalo-glass-rail {
   background: linear-gradient(
     165deg,
-    rgba(221, 242, 250, 0.76) 0%,
-    rgba(203, 235, 248, 0.56) 52%,
-    rgba(218, 212, 255, 0.52) 100%
+    rgba(221, 242, 250, 0.8) 0%,
+    rgba(203, 235, 248, 0.62) 52%,
+    rgba(222, 214, 255, 0.6) 100%
   );
-  backdrop-filter: blur(calc(22px * var(--stalo-glass-intensity, 0.75))) saturate(1.65);
-  -webkit-backdrop-filter: blur(calc(22px * var(--stalo-glass-intensity, 0.75))) saturate(1.65);
-  border-color: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(calc(26px * var(--stalo-glass-intensity, 0.75))) saturate(1.8);
+  -webkit-backdrop-filter: blur(calc(26px * var(--stalo-glass-intensity, 0.75))) saturate(1.8);
+  border-color: rgba(255, 255, 255, 0.82);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    inset -1px 0 0 rgba(255, 255, 255, 0.45),
-    0 16px 38px -18px rgba(15, 35, 66, 0.18);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    inset -1px 0 0 rgba(255, 255, 255, 0.52),
+    0 18px 42px -18px rgba(15, 35, 66, 0.2);
 }
 
 .dark[data-appearance="liquid"] .stalo-glass-rail,
 .dark[data-appearance="liquid-webgl"] .stalo-glass-rail {
   background: linear-gradient(
     165deg,
-    rgba(24, 41, 74, 0.72) 0%,
-    rgba(19, 33, 61, 0.56) 55%,
-    rgba(31, 28, 66, 0.62) 100%
+    rgba(22, 38, 72, 0.76) 0%,
+    rgba(17, 30, 58, 0.62) 55%,
+    rgba(32, 26, 68, 0.68) 100%
   );
-  backdrop-filter: blur(calc(22px * var(--stalo-glass-intensity, 0.75))) saturate(1.65);
-  -webkit-backdrop-filter: blur(calc(22px * var(--stalo-glass-intensity, 0.75))) saturate(1.65);
-  border-color: rgba(189, 232, 245, 0.16);
+  backdrop-filter: blur(calc(26px * var(--stalo-glass-intensity, 0.75))) saturate(1.8);
+  -webkit-backdrop-filter: blur(calc(26px * var(--stalo-glass-intensity, 0.75))) saturate(1.8);
+  border-color: rgba(189, 232, 245, 0.2);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset -1px 0 0 rgba(141, 212, 235, 0.1),
-    0 18px 42px -18px rgba(2, 6, 18, 0.65);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.18),
+    inset -1px 0 0 rgba(141, 212, 235, 0.14),
+    0 20px 46px -18px rgba(2, 6, 18, 0.7);
 }
 
-/* Liquid Glass Surface Cards */
+/* STALO Glass Surface Cards with intensified specular rim + interactive pointer lighting */
 .stalo-glass-surface {
-  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    background-color 180ms ease;
+  position: relative;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms ease,
+    box-shadow 200ms ease,
+    background-color 200ms ease;
 }
 
 [data-appearance="liquid"] .stalo-glass-surface,
 [data-appearance="liquid-webgl"] .stalo-glass-surface {
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, 0.74) 0%,
-    rgba(246, 251, 255, 0.54) 100%
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(246, 251, 255, 0.58) 100%
   );
-  backdrop-filter: blur(calc(16px * var(--stalo-glass-intensity, 0.75))) saturate(1.55);
-  -webkit-backdrop-filter: blur(calc(16px * var(--stalo-glass-intensity, 0.75))) saturate(1.55);
-  border-color: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(calc(20px * var(--stalo-glass-intensity, 0.75))) saturate(1.7);
+  -webkit-backdrop-filter: blur(calc(20px * var(--stalo-glass-intensity, 0.75))) saturate(1.7);
+  border-color: rgba(255, 255, 255, 0.88);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 -1px 0 rgba(141, 212, 235, 0.2),
-    0 14px 36px -16px rgba(15, 35, 66, 0.14);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(125, 211, 252, 0.24),
+    0 16px 40px -16px rgba(15, 35, 66, 0.16);
 }
 
 .dark[data-appearance="liquid"] .stalo-glass-surface,
 .dark[data-appearance="liquid-webgl"] .stalo-glass-surface {
   background: linear-gradient(
     145deg,
-    rgba(28, 45, 79, 0.66) 0%,
-    rgba(19, 33, 60, 0.48) 100%
+    rgba(26, 43, 78, 0.72) 0%,
+    rgba(17, 30, 56, 0.54) 100%
   );
-  backdrop-filter: blur(calc(18px * var(--stalo-glass-intensity, 0.75))) saturate(1.55);
-  -webkit-backdrop-filter: blur(calc(18px * var(--stalo-glass-intensity, 0.75))) saturate(1.55);
-  border-color: rgba(189, 232, 245, 0.16);
+  backdrop-filter: blur(calc(22px * var(--stalo-glass-intensity, 0.75))) saturate(1.7);
+  -webkit-backdrop-filter: blur(calc(22px * var(--stalo-glass-intensity, 0.75))) saturate(1.7);
+  border-color: rgba(189, 232, 245, 0.2);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 0 rgba(146, 112, 232, 0.12),
-    0 16px 38px -16px rgba(2, 6, 18, 0.62);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(146, 112, 232, 0.18),
+    0 18px 42px -16px rgba(2, 6, 18, 0.68);
+}
+
+.midnight[data-appearance="liquid"] .stalo-glass-surface,
+.midnight[data-appearance="liquid-webgl"] .stalo-glass-surface {
+  background: linear-gradient(
+    145deg,
+    rgba(14, 20, 38, 0.78) 0%,
+    rgba(9, 14, 28, 0.64) 100%
+  );
+  border-color: rgba(148, 163, 184, 0.2);
 }
 
 [data-appearance="liquid"] .stalo-glass-interactive:hover,
 [data-appearance="liquid-webgl"] .stalo-glass-interactive:hover {
   transform: translateY(-2px);
-  border-color: rgba(146, 112, 232, 0.55);
+  border-color: rgba(var(--ac-rgb, 146, 112, 232), 0.58);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 20px 42px -16px rgba(146, 112, 232, 0.26);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+    0 22px 46px -16px rgba(var(--ac-rgb, 146, 112, 232), 0.3);
 }
 
 .dark[data-appearance="liquid"] .stalo-glass-interactive:hover,
 .dark[data-appearance="liquid-webgl"] .stalo-glass-interactive:hover {
   transform: translateY(-2px);
-  border-color: rgba(167, 139, 250, 0.5);
+  border-color: rgba(167, 139, 250, 0.56);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    0 22px 44px -16px rgba(146, 112, 232, 0.34);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.26),
+    0 24px 48px -16px rgba(var(--ac-rgb, 146, 112, 232), 0.38);
+}
+
+/* Interactive pointer-tracking spotlight illumination on STALO Glass cards */
+.stalo-spotlight-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.stalo-spotlight-card::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(var(--ac-rgb, 146, 112, 232), 0.16),
+    rgba(56, 189, 248, 0.08) 45%,
+    transparent 74%
+  );
+  z-index: 0;
+}
+
+.dark .stalo-spotlight-card::before {
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(167, 139, 250, 0.22),
+    rgba(56, 189, 248, 0.12) 45%,
+    transparent 74%
+  );
+}
+
+.stalo-spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.stalo-spotlight-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+[data-reduce-effects="true"] .stalo-spotlight-card::before,
+[data-low-power="true"] .stalo-spotlight-card::before,
+[data-appearance="classic"] .stalo-spotlight-card::before {
+  display: none !important;
 }
 
 .font-mono,
@@ -600,6 +669,51 @@ input[type="range"].stalo-slider::-moz-range-thumb {
   border-color: var(--ac, #9270e8);
 }
 
+/* Automatic lighter blur on low-power devices */
+[data-low-power="true"] .stalo-shell,
+[data-low-power="true"] .stalo-glass-header,
+[data-low-power="true"] .stalo-glass-rail,
+[data-low-power="true"] .stalo-glass-surface {
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+
+/* Resizable Studio Panel Separator Handle */
+.stalo-resize-handle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  cursor: col-resize;
+  user-select: none;
+  touch-action: none;
+  transition: background-color 160ms ease;
+}
+.stalo-resize-handle::after {
+  content: '';
+  width: 3px;
+  height: 44px;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.4);
+  transition: background-color 160ms ease, height 160ms ease, width 160ms ease;
+}
+.stalo-resize-handle:hover::after,
+.stalo-resize-handle[data-separator="hover"]::after,
+.stalo-resize-handle[data-separator="active"]::after {
+  width: 4px;
+  height: 64px;
+  background: var(--ac, #9270e8);
+}
+
+/* STALO Glass Sonner Toast Styling */
+.stalo-sonner-toast {
+  backdrop-filter: blur(18px) saturate(1.7) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.7) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 18px 42px -14px rgba(15, 23, 42, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
 /* Hide scrollbars cleanly for horizontal chip bars on mobile */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -608,4 +722,5 @@ input[type="range"].stalo-slider::-moz-range-thumb {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
 

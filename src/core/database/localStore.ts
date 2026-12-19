@@ -9,7 +9,7 @@ const LS_HISTORY = 'stalo_hub_history_v1';
 const LS_SETTINGS = 'stalo_hub_settings_v1';
 const LS_PROCESSED_COUNT = 'stalo_hub_processed_files_v1';
 
-export const DEFAULT_BENTO_ORDER = ['hero', 'studios', 'recent', 'quick'];
+export const DEFAULT_BENTO_ORDER = ['hero', 'studios', 'metrics', 'gallery', 'quick'];
 
 export const DEFAULT_HUB_SETTINGS: HubSettings = {
   theme: 'dark',
@@ -19,6 +19,7 @@ export const DEFAULT_HUB_SETTINGS: HubSettings = {
   animationIntensity: 85,
   reduceEffects: false,
   bentoOrder: DEFAULT_BENTO_ORDER,
+  hiddenBentoBlocks: [],
   language: 'pt-BR',
   sidebarCollapsed: false,
   saveHistory: true,
@@ -148,6 +149,9 @@ export function loadInitialHubStateSync(): PersistedHubState {
       Array.isArray(storedSettings.bentoOrder) && storedSettings.bentoOrder.length > 0
         ? storedSettings.bentoOrder
         : DEFAULT_BENTO_ORDER,
+    hiddenBentoBlocks: Array.isArray(storedSettings.hiddenBentoBlocks)
+      ? storedSettings.hiddenBentoBlocks
+      : [],
   };
 
   return {

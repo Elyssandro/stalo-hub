@@ -9,6 +9,24 @@ import {
   extractPagesAsFileItems
 } from '../lib/pdfUtils';
 import { PdfPageSelectorModal, SelectedPdfPage } from './PdfPageSelectorModal';
+import {
+  DndContext,
+  PointerSensor,
+  TouchSensor,
+  KeyboardSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { 
   Upload, 
   Trash2, 
@@ -32,7 +50,8 @@ import {
   Layers,
   Sparkles,
   Plus,
-  FolderPlus
+  FolderPlus,
+  GripVertical
 } from 'lucide-react';
 
 export interface GeneratedPdfItem {
@@ -116,8 +135,67 @@ async function extractFilesFromDataTransfer(dataTransfer: DataTransfer): Promise
   return result;
 }
 
+const SortableCombineRow: React.FC<{
+  id: string;
+  isSelected: boolean;
+  children: (dragHandle: React.ReactNode) => React.ReactNode;
+}> = ({ id, isSelected, children }) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 30 : undefined,
+  };
+
+  const handle = (
+    <button
+      type="button"
+      {...attributes}
+      {...listeners}
+      title="Arraste para reordenar"
+      aria-label="Arrastar para reordenar arquivo"
+      className="p-1 rounded-lg text-[var(--mt)] hover:text-[var(--ac,#9270E8)] cursor-grab active:cursor-grabbing touch-none shrink-0"
+    >
+      <GripVertical className="w-4 h-4" />
+    </button>
+  );
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={style}
+      className={`p-3 flex items-center justify-between gap-3 text-xs transition-colors ${
+        isDragging
+          ? 'bg-[var(--sf2)] shadow-xl ring-1 ring-[var(--ac,#9270E8)]'
+          : isSelected
+          ? 'bg-[var(--sf2)]/40 hover:bg-[var(--sf2)]'
+          : 'opacity-60 hover:opacity-100 hover:bg-[var(--sf2)]/20'
+      }`}
+    >
+      {children(handle)}
+    </li>
+  );
+};
+
 export const CombinePdfs: React.FC = () => {
   const [files, setFiles] = useState<FileItem[]>([]);
+  const dndSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 160, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+  const handleFileDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    setFiles((prev) => {
+      const oldIndex = prev.findIndex((f) => f.id === active.id);
+      const newIndex = prev.findIndex((f) => f.id === over.id);
+      if (oldIndex < 0 || newIndex < 0) return prev;
+      return arrayMove(prev, oldIndex, newIndex);
+    });
+    setGeneratedPdfs([]);
+    setActiveViewerId(null);
+  };
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [exportMode, setExportMode] = useState<ExportMode>('single');
   const [batchSize, setBatchSize] = useState<number>(2);
@@ -750,123 +828,132 @@ export const CombinePdfs: React.FC = () => {
               </div>
             </div>
 
-            {/* List of Files */}
-            <ul className="divide-y divide-[var(--bd)] border border-[var(--bd)] rounded-xl overflow-hidden bg-[var(--bg)] max-h-[500px] overflow-y-auto">
-              {files.map((file, idx) => {
-                const isSelected = selectedIds.has(file.id);
-                const thumb = thumbnails[file.id];
+            {/* Sortable List of Files (@dnd-kit) */}
+            <DndContext
+              sensors={dndSensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleFileDragEnd}
+            >
+              <SortableContext items={files.map((f) => f.id)} strategy={verticalListSortingStrategy}>
+                <ul className="divide-y divide-[var(--bd)] border border-[var(--bd)] rounded-xl overflow-hidden bg-[var(--bg)] max-h-[500px] overflow-y-auto">
+                  {files.map((file, idx) => {
+                    const isSelected = selectedIds.has(file.id);
+                    const thumb = thumbnails[file.id];
 
-                return (
-                  <li
-                    key={file.id}
-                    className={`p-3 flex items-center justify-between gap-3 text-xs transition-colors ${
-                      isSelected ? 'bg-[var(--sf2)]/40 hover:bg-[var(--sf2)]' : 'opacity-60 hover:opacity-100 hover:bg-[var(--sf2)]/20'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      {/* Checkbox */}
-                      <button
-                        onClick={() => toggleSelect(file.id)}
-                        className="text-[var(--mt)] hover:text-[#0067f4] transition-colors shrink-0 cursor-pointer"
-                        title={isSelected ? 'Desmarcar arquivo' : 'Selecionar arquivo'}
-                      >
-                        {isSelected ? (
-                          <CheckSquare className="w-4 h-4 text-[#0067f4]" />
-                        ) : (
-                          <Square className="w-4 h-4" />
+                    return (
+                      <SortableCombineRow key={file.id} id={file.id} isSelected={isSelected}>
+                        {(dragHandle) => (
+                          <>
+                            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+                              {dragHandle}
+                              {/* Checkbox */}
+                              <button
+                                onClick={() => toggleSelect(file.id)}
+                                className="text-[var(--mt)] hover:text-[#0067f4] transition-colors shrink-0 cursor-pointer"
+                                title={isSelected ? 'Desmarcar arquivo' : 'Selecionar arquivo'}
+                              >
+                                {isSelected ? (
+                                  <CheckSquare className="w-4 h-4 text-[#0067f4]" />
+                                ) : (
+                                  <Square className="w-4 h-4" />
+                                )}
+                              </button>
+
+                              {/* Numbering */}
+                              <span className="text-xs font-bold text-[var(--mt)] w-5 text-right shrink-0 font-mono">
+                                {idx + 1}.
+                              </span>
+
+                              {/* Miniature Thumbnail */}
+                              <div className="w-10 h-12 rounded border border-[var(--bd)] bg-black/40 overflow-hidden flex items-center justify-center shrink-0" data-glass-skip="">
+                                {thumb ? (
+                                  <img
+                                    src={thumb}
+                                    alt={file.name}
+                                    data-glass-skip=""
+                                    className="w-full h-full object-contain"
+                                  />
+                                ) : file.kind === 'pdf' ? (
+                                  <FileText className="w-5 h-5 text-rose-400" />
+                                ) : (
+                                  <ImageIcon className="w-5 h-5 text-sky-400" />
+                                )}
+                              </div>
+
+                              {/* Name & Details */}
+                              <div className="min-w-0 flex flex-col gap-0.5">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-semibold text-[var(--tx)] truncate max-w-[160px] sm:max-w-xs md:max-w-md" title={file.name}>
+                                    {file.name}
+                                  </span>
+                                  <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-[var(--sf3)] text-[var(--mt)] border border-[var(--bd)] shrink-0">
+                                    {file.format || file.kind}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2 text-[11px] text-[var(--mt)] font-mono">
+                                  <span>{file.kind === 'pdf' ? `${file.pages} pág(s)` : 'imagem'}</span>
+                                  {file.sizeBytes ? <span>• {formatBytes(file.sizeBytes)}</span> : null}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Action buttons on the right */}
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {/* Multipage inspect / split tools */}
+                              {file.kind === 'pdf' && file.pages > 1 && (
+                                <>
+                                  <button
+                                    onClick={() => setInspectFile(file)}
+                                    className="px-2 py-1 rounded bg-[var(--sf2)] hover:bg-[#0067f4]/20 hover:text-white border border-[var(--bd)] text-[var(--tx)] flex items-center gap-1 text-[11px] font-medium transition-colors cursor-pointer"
+                                    title="Inspecionar e selecionar páginas específicas"
+                                  >
+                                    <Eye className="w-3.5 h-3.5 text-[#0067f4]" />
+                                    <span className="hidden sm:inline">Páginas</span>
+                                  </button>
+                                  <button
+                                    onClick={() => handleSplitPdf(file, idx)}
+                                    className="px-2 py-1 rounded bg-[var(--sf2)] hover:bg-indigo-500/20 hover:text-indigo-300 border border-[var(--bd)] text-[var(--tx)] flex items-center gap-1 text-[11px] font-medium transition-colors cursor-pointer"
+                                    title="Separar cada página deste PDF em arquivos independentes"
+                                  >
+                                    <Split className="w-3.5 h-3.5 text-indigo-400" />
+                                    <span className="hidden sm:inline">Dividir</span>
+                                  </button>
+                                </>
+                              )}
+
+                              {/* Reorder Buttons */}
+                              <button
+                                onClick={() => moveItem(idx, -1)}
+                                disabled={idx === 0}
+                                title="Mover para cima"
+                                className="p-1.5 rounded bg-[var(--sf2)] border border-[var(--bd)] hover:border-[#0067f4] disabled:opacity-20 disabled:cursor-not-allowed text-[var(--tx)] transition-colors cursor-pointer"
+                              >
+                                <ArrowUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => moveItem(idx, 1)}
+                                disabled={idx === files.length - 1}
+                                title="Mover para baixo"
+                                className="p-1.5 rounded bg-[var(--sf2)] border border-[var(--bd)] hover:border-[#0067f4] disabled:opacity-20 disabled:cursor-not-allowed text-[var(--tx)] transition-colors cursor-pointer"
+                              >
+                                <ArrowDown className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                onClick={() => removeItem(idx)}
+                                title="Remover arquivo"
+                                className="p-1.5 rounded bg-[var(--sf2)] border border-[var(--bd)] hover:border-rose-500 hover:bg-rose-500/10 text-rose-400 transition-colors cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </>
                         )}
-                      </button>
-
-                      {/* Numbering */}
-                      <span className="text-xs font-bold text-[var(--mt)] w-5 text-right shrink-0 font-mono">
-                        {idx + 1}.
-                      </span>
-
-                      {/* Miniature Thumbnail */}
-                      <div className="w-10 h-12 rounded border border-[var(--bd)] bg-black/40 overflow-hidden flex items-center justify-center shrink-0">
-                        {thumb ? (
-                          <img
-                            src={thumb}
-                            alt={file.name}
-                            className="w-full h-full object-contain"
-                          />
-                        ) : file.kind === 'pdf' ? (
-                          <FileText className="w-5 h-5 text-rose-400" />
-                        ) : (
-                          <ImageIcon className="w-5 h-5 text-sky-400" />
-                        )}
-                      </div>
-
-                      {/* Name & Details */}
-                      <div className="min-w-0 flex flex-col gap-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-[var(--tx)] truncate max-w-[200px] sm:max-w-xs md:max-w-md" title={file.name}>
-                            {file.name}
-                          </span>
-                          <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-[var(--sf3)] text-[var(--mt)] border border-[var(--bd)] shrink-0">
-                            {file.format || file.kind}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2 text-[11px] text-[var(--mt)] font-mono">
-                          <span>{file.kind === 'pdf' ? `${file.pages} pág(s)` : 'imagem'}</span>
-                          {file.sizeBytes ? <span>• {formatBytes(file.sizeBytes)}</span> : null}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Action buttons on the right */}
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {/* Multipage inspect / split tools */}
-                      {file.kind === 'pdf' && file.pages > 1 && (
-                        <>
-                          <button
-                            onClick={() => setInspectFile(file)}
-                            className="px-2 py-1 rounded bg-[var(--sf2)] hover:bg-[#0067f4]/20 hover:text-white border border-[var(--bd)] text-[var(--tx)] flex items-center gap-1 text-[11px] font-medium transition-colors cursor-pointer"
-                            title="Inspecionar e selecionar páginas específicas"
-                          >
-                            <Eye className="w-3.5 h-3.5 text-[#0067f4]" />
-                            <span className="hidden sm:inline">Páginas</span>
-                          </button>
-                          <button
-                            onClick={() => handleSplitPdf(file, idx)}
-                            className="px-2 py-1 rounded bg-[var(--sf2)] hover:bg-indigo-500/20 hover:text-indigo-300 border border-[var(--bd)] text-[var(--tx)] flex items-center gap-1 text-[11px] font-medium transition-colors cursor-pointer"
-                            title="Separar cada página deste PDF em arquivos independentes"
-                          >
-                            <Split className="w-3.5 h-3.5 text-indigo-400" />
-                            <span className="hidden sm:inline">Dividir</span>
-                          </button>
-                        </>
-                      )}
-
-                      {/* Reorder Buttons */}
-                      <button
-                        onClick={() => moveItem(idx, -1)}
-                        disabled={idx === 0}
-                        title="Mover para cima"
-                        className="p-1.5 rounded bg-[var(--sf2)] border border-[var(--bd)] hover:border-[#0067f4] disabled:opacity-20 disabled:cursor-not-allowed text-[var(--tx)] transition-colors cursor-pointer"
-                      >
-                        <ArrowUp className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => moveItem(idx, 1)}
-                        disabled={idx === files.length - 1}
-                        title="Mover para baixo"
-                        className="p-1.5 rounded bg-[var(--sf2)] border border-[var(--bd)] hover:border-[#0067f4] disabled:opacity-20 disabled:cursor-not-allowed text-[var(--tx)] transition-colors cursor-pointer"
-                      >
-                        <ArrowDown className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        onClick={() => removeItem(idx)}
-                        title="Remover arquivo"
-                        className="p-1.5 rounded bg-[var(--sf2)] border border-[var(--bd)] hover:border-rose-500 hover:bg-rose-500/10 text-rose-400 transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+                      </SortableCombineRow>
+                    );
+                  })}
+                </ul>
+              </SortableContext>
+            </DndContext>
           </div>
         )}
 

@@ -76,6 +76,7 @@ interface HubContextValue {
   openTool: (toolOrId: HubToolDefinition | string) => void;
   closeTool: () => void;
   toggleFavorite: (toolId: string) => void;
+  reorderFavorites: (nextOrder: string[]) => void;
   isFavorite: (toolId: string) => boolean;
   recordToolActivity: (toolId: string, filesCount?: number, status?: 'sucesso' | 'aberto' | 'erro', detail?: string) => void;
   registerSessionArtifact: (artifact: {
@@ -202,6 +203,12 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     root.setAttribute('data-appearance', appearanceState.effective);
     root.setAttribute('data-appearance-requested', appearanceState.requested);
     root.setAttribute('data-reduce-effects', settings.reduceEffects ? 'true' : 'false');
+    root.setAttribute(
+      'data-low-power',
+      appearanceState.capabilities.isLowPowerOrSoftware || appearanceState.capabilities.reducedMotion
+        ? 'true'
+        : 'false'
+    );
 
     root.style.setProperty(
       '--stalo-glass-intensity',
@@ -390,6 +397,11 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, []);
 
+  const reorderFavorites = useCallback((nextOrder: string[]) => {
+    setFavorites(nextOrder);
+    persistFavorites(nextOrder);
+  }, []);
+
   const isFavorite = useCallback(
     (toolId: string) => favorites.includes(toolId),
     [favorites]
@@ -512,6 +524,7 @@ export const HubProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         openTool,
         closeTool,
         toggleFavorite,
+        reorderFavorites,
         isFavorite,
         recordToolActivity,
         registerSessionArtifact,

@@ -1,17 +1,37 @@
 import React, { useMemo, useState } from 'react';
-import { Reorder } from 'motion/react';
+import {
+  DndContext,
+  PointerSensor,
+  TouchSensor,
+  KeyboardSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
   Clock,
   Download,
+  Eye,
+  EyeOff,
   FileOutput,
   FileText,
   Grid,
   GripVertical,
   History,
   Layers,
+  RotateCcw,
   SlidersHorizontal,
   Star,
 } from 'lucide-react';
@@ -25,18 +45,27 @@ import {
 import { useHub } from '../../context/HubContext';
 import { HubIcon } from './HubIcon';
 import { SideStudioIllustration, WelcomeStudioIllustration } from './HubIllustrations';
-import { StaloButton, StaloPanel, StaloProgress, StaloTabs } from '../ui/StaloGlass';
+import { RecentWorksGallery } from './RecentWorksGallery';
+import {
+  StaloButton,
+  StaloPanel,
+  StaloProgress,
+  StaloTabs,
+  useCardSpotlight,
+  useStaloToast,
+} from '../ui/StaloGlass';
 import { NumberTicker, StudioCarousel3D } from '../ui/PremiumEffects';
 
 type RightPanelTab = 'recentes' | 'favoritos' | 'saidas';
-type BentoBlockId = 'hero' | 'studios' | 'metrics' | 'quick';
+type BentoBlockId = 'hero' | 'studios' | 'metrics' | 'gallery' | 'quick';
 
-const ALL_BENTO_BLOCKS: BentoBlockId[] = ['hero', 'studios', 'metrics', 'quick'];
+const ALL_BENTO_BLOCKS: BentoBlockId[] = ['hero', 'studios', 'metrics', 'gallery', 'quick'];
 
 const BENTO_LABELS: Record<BentoBlockId, string> = {
-  hero: 'Boas-vindas & Ações',
+  hero: 'Banner inicial',
   studios: 'Carrossel 3D dos Estúdios',
   metrics: 'Métricas & Distribuição',
+  gallery: 'Galeria de Trabalhos Recentes',
   quick: 'Acesso Rápido & Categorias',
 };
 
@@ -94,6 +123,97 @@ const CATEGORY_COLORS: Record<string, { hex: string; softBg: string; darkBg: str
   },
 };
 
+interface SortableBentoBlockProps {
+  id: BentoBlockId;
+  index: number;
+  total: number;
+  hidden: boolean;
+  onMove: (id: BentoBlockId, dir: -1 | 1) => void;
+  onToggleVisibility: (id: BentoBlockId) => void;
+  children: React.ReactNode;
+}
+
+const SortableBentoBlock: React.FC<SortableBentoBlockProps> = ({
+  id,
+  index,
+  total,
+  hidden,
+  onMove,
+  onToggleVisibility,
+  children,
+}) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id });
+  const style: React.CSSProperties = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 40 : undefined,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`relative rounded-[26px] ring-2 ring-dashed p-2 transition-shadow ${
+        isDragging
+          ? 'ring-[var(--ac,#9270E8)] bg-[var(--ac-soft)]/50 shadow-2xl scale-[1.01]'
+          : hidden
+          ? 'ring-slate-300/70 dark:ring-slate-700 bg-slate-100/40 dark:bg-slate-900/40 opacity-65'
+          : 'ring-[var(--ac,#9270E8)]/45 bg-[var(--ac-soft)]/25'
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 mb-2">
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          className="inline-flex items-center gap-2 text-xs font-extrabold text-[var(--ac,#9270E8)] cursor-grab active:cursor-grabbing touch-none select-none min-h-[34px] px-1.5 rounded-lg hover:bg-white/50 dark:hover:bg-white/10"
+          aria-label={`Arrastar seção ${BENTO_LABELS[id]}`}
+        >
+          <GripVertical className="w-4 h-4 shrink-0" />
+          <span>{BENTO_LABELS[id]}</span>
+        </button>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onToggleVisibility(id)}
+            aria-label={hidden ? `Mostrar ${BENTO_LABELS[id]}` : `Ocultar ${BENTO_LABELS[id]}`}
+            className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+              hidden
+                ? 'bg-slate-200/80 dark:bg-[#162544] text-slate-600 dark:text-slate-300 border-slate-300 dark:border-[#2A4068]'
+                : 'bg-white dark:bg-[#192948] text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700/50'
+            }`}
+          >
+            {hidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            <span>{hidden ? 'Oculto' : 'Visível'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={index === 0}
+            onClick={() => onMove(id, -1)}
+            aria-label="Mover bloco para cima"
+            className="w-8 h-8 rounded-lg bg-white dark:bg-[#192948] border border-slate-200 dark:border-[#273C63] flex items-center justify-center disabled:opacity-35 cursor-pointer"
+          >
+            <ArrowUp className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            disabled={index === total - 1}
+            onClick={() => onMove(id, 1)}
+            aria-label="Mover bloco para baixo"
+            className="w-8 h-8 rounded-lg bg-white dark:bg-[#192948] border border-slate-200 dark:border-[#273C63] flex items-center justify-center disabled:opacity-35 cursor-pointer"
+          >
+            <ArrowDown className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {!hidden && children}
+    </div>
+  );
+};
+
 export const HubHome: React.FC = () => {
   const {
     favorites,
@@ -107,10 +227,18 @@ export const HubHome: React.FC = () => {
     navigateSection,
     openTool,
   } = useHub();
+  const { toast } = useStaloToast();
 
   const isGlass = appearanceState.effective !== 'classic';
+  const spotlightHandlers = useCardSpotlight(isGlass);
   const [rightTab, setRightTab] = useState<RightPanelTab>('recentes');
-  const [reordering, setReordering] = useState(false);
+  const [customizing, setCustomizing] = useState(false);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   const bentoOrder = useMemo<BentoBlockId[]>(() => {
     const saved = (settings.bentoOrder || []).filter((id): id is BentoBlockId =>
@@ -120,17 +248,49 @@ export const HubHome: React.FC = () => {
     return [...saved, ...missing];
   }, [settings.bentoOrder]);
 
+  const hiddenBlocks = useMemo<string[]>(() => settings.hiddenBentoBlocks || [], [settings.hiddenBentoBlocks]);
+
   const setBentoOrder = (next: BentoBlockId[]) => {
     updateSettings({ bentoOrder: next });
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = bentoOrder.indexOf(active.id as BentoBlockId);
+    const newIndex = bentoOrder.indexOf(over.id as BentoBlockId);
+    if (oldIndex < 0 || newIndex < 0) return;
+    setBentoOrder(arrayMove(bentoOrder, oldIndex, newIndex));
   };
 
   const moveBlock = (id: BentoBlockId, direction: -1 | 1) => {
     const idx = bentoOrder.indexOf(id);
     const target = idx + direction;
     if (idx < 0 || target < 0 || target >= bentoOrder.length) return;
-    const copy = [...bentoOrder];
-    [copy[idx], copy[target]] = [copy[target], copy[idx]];
-    setBentoOrder(copy);
+    setBentoOrder(arrayMove(bentoOrder, idx, target));
+  };
+
+  const toggleBlockVisibility = (id: BentoBlockId) => {
+    const isHidden = hiddenBlocks.includes(id);
+    const next = isHidden ? hiddenBlocks.filter((b) => b !== id) : [...hiddenBlocks, id];
+    if (next.length >= ALL_BENTO_BLOCKS.length) {
+      toast({
+        title: 'Mantenha ao menos uma seção visível',
+        description: 'A página inicial precisa exibir pelo menos um bloco.',
+        variant: 'warning',
+      });
+      return;
+    }
+    updateSettings({ hiddenBentoBlocks: next });
+  };
+
+  const resetHomeLayout = () => {
+    updateSettings({ bentoOrder: [...ALL_BENTO_BLOCKS], hiddenBentoBlocks: [] });
+    toast({
+      title: 'Layout da página inicial restaurado',
+      description: 'Ordem e visibilidade voltaram ao padrão STALO Glass.',
+      variant: 'success',
+    });
   };
 
   // Real local statistics
@@ -270,70 +430,47 @@ export const HubHome: React.FC = () => {
       return (
         <StaloPanel
           refract
-          radius={24}
-          className="px-4 py-5 sm:px-7 sm:py-6 relative overflow-hidden"
+          radius={22}
+          className="px-4 py-3.5 sm:px-6 sm:py-4 relative overflow-hidden"
         >
-          <svg
-            viewBox="0 0 180 180"
-            className="pointer-events-none hidden sm:block absolute -right-8 -top-6 w-36 h-36 lg:w-44 lg:h-44 opacity-90"
-            aria-hidden="true"
-          >
-            <path
-              d="M145 148A62 62 0 1 1 145 32"
-              fill="none"
-              stroke="#DDF2FA"
-              className="dark:stroke-[#233963]"
-              strokeWidth="26"
-              strokeLinecap="round"
-            />
-            <path
-              d="M142 36A62 62 0 0 0 68 78"
-              fill="none"
-              stroke="var(--ac, #9270E8)"
-              strokeWidth="22"
-              strokeLinecap="round"
-              opacity="0.92"
-            />
-          </svg>
-
-          <div className="relative flex flex-col md:flex-row items-center gap-4 sm:gap-6 lg:gap-7">
-            <div className="w-40 sm:w-56 shrink-0">
-              <WelcomeStudioIllustration className="w-full h-auto" />
-            </div>
-
-            <div className="flex-1 min-w-0 space-y-2.5 text-center md:text-left pr-0 sm:pr-10">
-              <p className="text-[11px] sm:text-xs font-bold tracking-wide text-[var(--ac,#9270E8)]">
-                STALO HUB · Comunicação Visual & Pré-Impressão
+          <div className="relative flex flex-col sm:flex-row items-center justify-between gap-3.5 sm:gap-5">
+            <div className="flex-1 min-w-0 space-y-1.5 text-center sm:text-left">
+              <p className="text-[11px] font-bold tracking-wider uppercase text-[var(--ac,#9270E8)]">
+                STALO Glass · Estúdio Gráfico & Pré-Impressão
               </p>
-              <h1 className="text-xl sm:text-[28px] font-extrabold tracking-tight text-[#10203A] dark:text-white text-balance leading-tight">
+              <h1 className="text-lg sm:text-[22px] font-extrabold tracking-tight text-[#10203A] dark:text-white leading-tight">
                 O que vamos produzir hoje?
               </h1>
-              <p className="text-xs sm:text-sm text-[#5B6D85] dark:text-[#9FB4CF] leading-relaxed max-w-xl">
-                Plataforma completa com processamento local rápido para PDFs, fechamento gráfico, estúdios criativos, tratamento de imagens e utilitários técnicos.
+              <p className="text-xs text-[#475C76] dark:text-[#A9C0DA] leading-relaxed max-w-lg">
+                Processamento local de alta precisão para PDFs, fechamento gráfico, estúdios criativos e design.
               </p>
 
-              <div className="pt-1.5 flex flex-wrap items-center justify-center md:justify-start gap-2.5">
+              <div className="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2">
                 <StaloButton
                   variant="primary"
-                  size="md"
-                  icon={<Grid className="w-4 h-4" />}
+                  size="sm"
+                  icon={<Grid className="w-3.5 h-3.5" />}
                   onClick={() => navigateSection('todas_ferramentas')}
-                  className="min-h-[44px]"
+                  className="min-h-[40px] px-3.5"
                 >
-                  Todas as ferramentas ({HUB_TOOLS.length})
+                  Ferramentas ({HUB_TOOLS.length})
                 </StaloButton>
 
                 <StaloButton
                   variant="secondary"
-                  size="md"
+                  size="sm"
                   icon={<ArrowRight className="w-3.5 h-3.5 text-[var(--ac,#9270E8)]" />}
                   iconPosition="end"
                   onClick={() => navigateSection('grafica_impressao')}
-                  className="min-h-[44px]"
+                  className="min-h-[40px] px-3.5"
                 >
-                  Gráfica e impressão
+                  Gráfica & Impressão
                 </StaloButton>
               </div>
+            </div>
+
+            <div className="w-36 sm:w-44 md:w-48 shrink-0">
+              <WelcomeStudioIllustration className="w-full h-auto" />
             </div>
           </div>
         </StaloPanel>
@@ -348,6 +485,10 @@ export const HubHome: React.FC = () => {
       );
     }
 
+    if (blockId === 'gallery') {
+      return <RecentWorksGallery compact />;
+    }
+
     if (blockId === 'metrics') {
       return (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
@@ -358,7 +499,7 @@ export const HubHome: React.FC = () => {
                 <h2 className="text-base font-extrabold text-[#10203A] dark:text-white tracking-tight">
                   Módulos do Estúdio
                 </h2>
-                <p className="text-xs text-[#5B6D85] dark:text-[#9FB4CF] mt-0.5 tabular-nums">
+                <p className="text-xs text-[#475C76] dark:text-[#A9C0DA] mt-0.5 tabular-nums">
                   <NumberTicker value={totalAvailable} /> ferramentas operacionais · {HUB_CATEGORIES.length} áreas
                 </p>
               </div>
@@ -369,7 +510,7 @@ export const HubHome: React.FC = () => {
                     key={cat.id}
                     type="button"
                     onClick={() => navigateSection(cat.id)}
-                    className="inline-flex items-center gap-1.5 text-left text-[#465A75] dark:text-[#CBE3F7] hover:text-[var(--ac,#9270E8)] dark:hover:text-white transition-colors cursor-pointer truncate"
+                    className="inline-flex items-center gap-1.5 text-left text-[#364B66] dark:text-[#CBE3F7] hover:text-[var(--ac,#9270E8)] dark:hover:text-white transition-colors cursor-pointer truncate"
                     title={`${cat.title}: ${cat.total} ferramentas`}
                   >
                     <span
@@ -392,14 +533,14 @@ export const HubHome: React.FC = () => {
                 <defs>
                   <linearGradient id="staloWaveStroke" x1="0%" y1="0%" x2="100%" y2="0%">
                     <stop offset="0%" stopColor="var(--ac, #9270E8)" />
-                    <stop offset="35%" stopColor="#57B8DC" />
+                    <stop offset="35%" stopColor="#06B6D4" />
                     <stop offset="68%" stopColor="var(--ac2, #A78BFA)" />
-                    <stop offset="100%" stopColor="#8DD4EB" />
+                    <stop offset="100%" stopColor="#38BDF8" />
                   </linearGradient>
                   <linearGradient id="staloWaveFill" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="var(--ac, #9270E8)" stopOpacity="0.18" />
-                    <stop offset="60%" stopColor="#8DD4EB" stopOpacity="0.10" />
-                    <stop offset="100%" stopColor="#8DD4EB" stopOpacity="0.0" />
+                    <stop offset="0%" stopColor="var(--ac, #9270E8)" stopOpacity="0.22" />
+                    <stop offset="60%" stopColor="#38BDF8" stopOpacity="0.10" />
+                    <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.0" />
                   </linearGradient>
                 </defs>
 
@@ -455,21 +596,22 @@ export const HubHome: React.FC = () => {
             </div>
           </StaloPanel>
 
-          {/* Right Nested Bento Cluster with NumberTickers */}
+          {/* Right Nested Bento Cluster with NumberFlow */}
           <div className="lg:col-span-5 flex flex-col gap-3.5 sm:gap-4 justify-between">
             <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <button
                 type="button"
                 onClick={() => navigateSection('configuracoes')}
+                {...spotlightHandlers}
                 className={`text-left rounded-[22px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hover:border-[var(--ac,#9270E8)]/60 hub-card-shadow p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition-all cursor-pointer ${
-                  isGlass ? 'stalo-glass-surface stalo-glass-interactive' : ''
+                  isGlass ? 'stalo-glass-surface stalo-glass-interactive stalo-spotlight-card' : ''
                 }`}
               >
                 <div>
                   <p className="text-sm font-extrabold text-[#10203A] dark:text-white leading-tight">
                     Offline
                   </p>
-                  <p className="text-[11px] sm:text-xs text-[#5B6D85] dark:text-[#9FB4CF] mt-0.5">
+                  <p className="text-[11px] sm:text-xs text-[#475C76] dark:text-[#A9C0DA] mt-0.5">
                     Prontas localmente
                   </p>
                 </div>
@@ -485,15 +627,16 @@ export const HubHome: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigateSection('historico')}
+                {...spotlightHandlers}
                 className={`text-left rounded-[22px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hover:border-[var(--ac,#9270E8)]/60 hub-card-shadow p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition-all cursor-pointer ${
-                  isGlass ? 'stalo-glass-surface stalo-glass-interactive' : ''
+                  isGlass ? 'stalo-glass-surface stalo-glass-interactive stalo-spotlight-card' : ''
                 }`}
               >
                 <div>
                   <p className="text-sm font-extrabold text-[#10203A] dark:text-white leading-tight">
                     Arquivos
                   </p>
-                  <p className="text-[11px] sm:text-xs font-mono tabular-nums text-[#5B6D85] dark:text-[#9FB4CF] mt-0.5">
+                  <p className="text-[11px] sm:text-xs font-mono tabular-nums text-[#475C76] dark:text-[#A9C0DA] mt-0.5">
                     <NumberTicker value={totalFilesProcessed} /> processado(s)
                   </p>
                 </div>
@@ -503,7 +646,7 @@ export const HubHome: React.FC = () => {
                     const barHeightPct = Math.max(28, Math.round((c.total / maxCatTools) * 100));
                     const barColor =
                       idx % 3 === 0
-                        ? 'bg-[#8DD4EB]'
+                        ? 'bg-[#38BDF8]'
                         : idx % 3 === 1
                         ? 'bg-[var(--ac,#9270E8)]'
                         : 'bg-[var(--ac2,#A78BFA)]';
@@ -522,14 +665,15 @@ export const HubHome: React.FC = () => {
             <button
               type="button"
               onClick={() => navigateSection(history.length > 0 ? 'historico' : 'todas_ferramentas')}
+              {...spotlightHandlers}
               className={`text-left rounded-[22px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hover:border-[var(--ac,#9270E8)]/60 hub-card-shadow p-4 flex items-center justify-between gap-4 transition-all cursor-pointer ${
-                isGlass ? 'stalo-glass-surface stalo-glass-interactive' : ''
+                isGlass ? 'stalo-glass-surface stalo-glass-interactive stalo-spotlight-card' : ''
               }`}
             >
               <div className="space-y-2.5 min-w-0">
                 <div className="space-y-0.5">
-                  <div className="flex items-center gap-1.5 text-xs text-[#5B6D85] dark:text-[#9FB4CF]">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#8DD4EB] shrink-0" />
+                  <div className="flex items-center gap-1.5 text-xs text-[#475C76] dark:text-[#A9C0DA]">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#38BDF8] shrink-0" />
                     <span className="truncate">Catálogo Pronto</span>
                   </div>
                   <p className="text-lg font-extrabold font-mono tabular-nums text-[#10203A] dark:text-white pl-4">
@@ -538,7 +682,7 @@ export const HubHome: React.FC = () => {
                 </div>
 
                 <div className="space-y-0.5">
-                  <div className="flex items-center gap-1.5 text-xs text-[#5B6D85] dark:text-[#9FB4CF]">
+                  <div className="flex items-center gap-1.5 text-xs text-[#475C76] dark:text-[#A9C0DA]">
                     <span className="w-2.5 h-2.5 rounded-full bg-[var(--ac,#9270E8)] shrink-0" />
                     <span className="truncate">Usadas por Você</span>
                   </div>
@@ -608,8 +752,9 @@ export const HubHome: React.FC = () => {
                   key={tool.id}
                   type="button"
                   onClick={() => openTool(tool)}
+                  {...spotlightHandlers}
                   className={`group text-left rounded-[22px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hover:border-[var(--ac,#9270E8)] hub-card-shadow p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition-all cursor-pointer min-w-0 ${
-                    isGlass ? 'stalo-glass-surface stalo-glass-interactive' : ''
+                    isGlass ? 'stalo-glass-surface stalo-glass-interactive stalo-spotlight-card' : ''
                   }`}
                 >
                   <div className="space-y-2.5 min-w-0">
@@ -622,7 +767,7 @@ export const HubHome: React.FC = () => {
                       <h3 className="text-[13px] sm:text-sm font-bold text-[#10203A] dark:text-white group-hover:text-[var(--ac,#9270E8)] transition-colors leading-snug line-clamp-1">
                         {tool.name}
                       </h3>
-                      <p className="text-[11px] sm:text-xs text-[#5B6D85] dark:text-[#9FB4CF] mt-0.5 truncate">
+                      <p className="text-[11px] sm:text-xs text-[#475C76] dark:text-[#A9C0DA] mt-0.5 truncate">
                         {cat.shortTitle}
                       </p>
                     </div>
@@ -643,7 +788,7 @@ export const HubHome: React.FC = () => {
             <h2 className="text-sm sm:text-base font-extrabold text-[#10203A] dark:text-white tracking-tight">
               Categorias do estúdio
             </h2>
-            <span className="text-xs text-[#5B6D85] dark:text-[#9FB4CF] tabular-nums">
+            <span className="text-xs text-[#475C76] dark:text-[#A9C0DA] tabular-nums">
               <NumberTicker value={HUB_TOOLS.length} /> ferramentas
             </span>
           </div>
@@ -656,8 +801,9 @@ export const HubHome: React.FC = () => {
                   key={cat.id}
                   type="button"
                   onClick={() => navigateSection(cat.id)}
+                  {...spotlightHandlers}
                   className={`group text-left rounded-[20px] bg-[#F6FBFE] dark:bg-[#162544] border border-[#E2F1F8] dark:border-[#253A61] hover:bg-white dark:hover:bg-[#192948] hover:border-[var(--ac,#9270E8)]/60 p-3.5 sm:p-4 transition-all flex items-start justify-between gap-3 cursor-pointer min-w-0 ${
-                    isGlass ? 'stalo-glass-surface stalo-glass-interactive' : ''
+                    isGlass ? 'stalo-glass-surface stalo-glass-interactive stalo-spotlight-card' : ''
                   }`}
                 >
                   <div className="flex items-start gap-3 min-w-0">
@@ -670,10 +816,10 @@ export const HubHome: React.FC = () => {
                       <h3 className="text-xs sm:text-sm font-bold text-[#10203A] dark:text-white group-hover:text-[var(--ac,#9270E8)] transition-colors truncate">
                         {cat.title}
                       </h3>
-                      <p className="text-[11px] text-[#5B6D85] dark:text-[#9FB4CF] mt-0.5 line-clamp-2 leading-relaxed">
+                      <p className="text-[11px] text-[#475C76] dark:text-[#A9C0DA] mt-0.5 line-clamp-2 leading-relaxed">
                         {cat.description}
                       </p>
-                      <p className="text-[11px] font-mono tabular-nums text-[#7E92AA] dark:text-[#8DD4EB] mt-1.5">
+                      <p className="text-[11px] font-mono tabular-nums text-[#5B728E] dark:text-[#8DD4EB] mt-1.5">
                         {cat.ready} disponíveis
                       </p>
                     </div>
@@ -688,74 +834,69 @@ export const HubHome: React.FC = () => {
     );
   };
 
+  const visibleBentoOrder = bentoOrder.filter((id) => !hiddenBlocks.includes(id));
+
   return (
     <div className="flex flex-col xl:flex-row gap-5 sm:gap-6 items-stretch min-w-0">
-      {/* MAIN CENTER REORDERABLE BENTO WORKSPACE */}
+      {/* MAIN CENTER CUSTOMIZABLE & DRAGGABLE BENTO WORKSPACE */}
       <div className="flex-1 min-w-0 space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Dashboard Bento Interativo
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            Início · STALO Glass
           </p>
-          <button
-            type="button"
-            onClick={() => setReordering((v) => !v)}
-            className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
-              reordering
-                ? 'bg-[var(--ac,#9270E8)] text-white border-transparent shadow-sm'
-                : 'bg-white/75 dark:bg-[#192948]/75 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-[#273C63] hover:border-[var(--ac,#9270E8)]'
-            }`}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>{reordering ? 'Concluir ordem' : 'Reorganizar'}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {customizing && (
+              <button
+                type="button"
+                onClick={resetHomeLayout}
+                className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-xl text-xs font-bold border border-slate-200 dark:border-[#273C63] bg-white/75 dark:bg-[#192948]/75 text-slate-700 dark:text-slate-200 hover:border-[var(--ac,#9270E8)] cursor-pointer transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Padrão</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setCustomizing((v) => !v)}
+              className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                customizing
+                  ? 'bg-[var(--ac,#9270E8)] text-white border-transparent shadow-sm'
+                  : 'bg-white/75 dark:bg-[#192948]/75 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-[#273C63] hover:border-[var(--ac,#9270E8)]'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>{customizing ? 'Concluir personalização' : 'Personalizar início'}</span>
+            </button>
+          </div>
         </div>
 
-        {reordering ? (
-          <Reorder.Group
-            axis="y"
-            values={bentoOrder}
-            onReorder={setBentoOrder}
-            className="space-y-4 list-none p-0 m-0"
+        {customizing ? (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
           >
-            {bentoOrder.map((blockId, index) => (
-              <Reorder.Item
-                key={blockId}
-                value={blockId}
-                className="relative rounded-[26px] ring-2 ring-dashed ring-[var(--ac,#9270E8)]/50 p-1.5 bg-[var(--ac-soft)]/30"
-              >
-                <div className="flex items-center justify-between gap-2 px-3 py-1.5 mb-1.5">
-                  <span className="inline-flex items-center gap-2 text-xs font-extrabold text-[var(--ac,#9270E8)] cursor-grab active:cursor-grabbing">
-                    <GripVertical className="w-4 h-4" />
-                    {BENTO_LABELS[blockId]}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      disabled={index === 0}
-                      onClick={() => moveBlock(blockId, -1)}
-                      aria-label="Mover bloco para cima"
-                      className="w-8 h-8 rounded-lg bg-white dark:bg-[#192948] border border-slate-200 dark:border-[#273C63] flex items-center justify-center disabled:opacity-40"
-                    >
-                      <ArrowUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={index === bentoOrder.length - 1}
-                      onClick={() => moveBlock(blockId, 1)}
-                      aria-label="Mover bloco para baixo"
-                      className="w-8 h-8 rounded-lg bg-white dark:bg-[#192948] border border-slate-200 dark:border-[#273C63] flex items-center justify-center disabled:opacity-40"
-                    >
-                      <ArrowDown className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-                {renderBentoBlock(blockId)}
-              </Reorder.Item>
-            ))}
-          </Reorder.Group>
+            <SortableContext items={bentoOrder} strategy={verticalListSortingStrategy}>
+              <div className="space-y-4">
+                {bentoOrder.map((blockId, index) => (
+                  <SortableBentoBlock
+                    key={blockId}
+                    id={blockId}
+                    index={index}
+                    total={bentoOrder.length}
+                    hidden={hiddenBlocks.includes(blockId)}
+                    onMove={moveBlock}
+                    onToggleVisibility={toggleBlockVisibility}
+                  >
+                    {renderBentoBlock(blockId)}
+                  </SortableBentoBlock>
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
         ) : (
-          <div className="space-y-5">
-            {bentoOrder.map((blockId) => (
+          <div className="space-y-4 sm:space-y-5">
+            {visibleBentoOrder.map((blockId) => (
               <div key={blockId} className="min-w-0">
                 {renderBentoBlock(blockId)}
               </div>
@@ -817,7 +958,8 @@ export const HubHome: React.FC = () => {
                       key={tool.id}
                       type="button"
                       onClick={() => openTool(tool)}
-                      className="group w-full text-left rounded-2xl bg-white dark:bg-[#1F3257] p-3.5 shadow-[0_10px_24px_-14px_rgba(15,35,66,0.2)] hover:shadow-[0_14px_28px_-12px_rgba(146,112,232,0.35)] transition-all flex items-center justify-between gap-3 cursor-pointer"
+                      {...spotlightHandlers}
+                      className="group stalo-spotlight-card w-full text-left rounded-2xl bg-white dark:bg-[#1F3257] p-3.5 shadow-[0_10px_24px_-14px_rgba(15,35,66,0.2)] hover:shadow-[0_14px_28px_-12px_rgba(146,112,232,0.35)] transition-all flex items-center justify-between gap-3 cursor-pointer"
                     >
                       <div className="flex items-start gap-3 min-w-0">
                         <div className="w-9 h-9 rounded-xl bg-[var(--ac-soft)] text-[var(--ac,#9270E8)] flex items-center justify-center shrink-0 mt-0.5">
@@ -827,7 +969,7 @@ export const HubHome: React.FC = () => {
                           <p className="text-xs font-extrabold text-[#10203A] dark:text-white truncate">
                             {tool.name}
                           </p>
-                          <p className="text-[11px] text-[#5B6D85] dark:text-[#9FB4CF] truncate">
+                          <p className="text-[11px] text-[#475C76] dark:text-[#A9C0DA] truncate">
                             {formatRelativeTime(timestamp)}
                             {filesCount > 0 ? ` · ${filesCount} arq.` : ''}
                           </p>
@@ -852,7 +994,8 @@ export const HubHome: React.FC = () => {
                         key={tool.id}
                         type="button"
                         onClick={() => openTool(tool)}
-                        className="group w-full text-left rounded-2xl bg-white dark:bg-[#1F3257] p-3.5 shadow-[0_10px_24px_-14px_rgba(15,35,66,0.2)] hover:shadow-[0_14px_28px_-12px_rgba(146,112,232,0.35)] transition-all flex items-center justify-between gap-3 cursor-pointer"
+                        {...spotlightHandlers}
+                        className="group stalo-spotlight-card w-full text-left rounded-2xl bg-white dark:bg-[#1F3257] p-3.5 shadow-[0_10px_24px_-14px_rgba(15,35,66,0.2)] hover:shadow-[0_14px_28px_-12px_rgba(146,112,232,0.35)] transition-all flex items-center justify-between gap-3 cursor-pointer"
                       >
                         <div className="flex items-start gap-3 min-w-0">
                           <div className="w-9 h-9 rounded-xl bg-[var(--ac-soft)] text-[var(--ac,#9270E8)] flex items-center justify-center shrink-0 mt-0.5">
@@ -862,7 +1005,7 @@ export const HubHome: React.FC = () => {
                             <p className="text-xs font-extrabold text-[#10203A] dark:text-white truncate">
                               {tool.name}
                             </p>
-                            <p className="text-[11px] text-[#5B6D85] dark:text-[#9FB4CF] truncate">
+                            <p className="text-[11px] text-[#475C76] dark:text-[#A9C0DA] truncate">
                               {cat.shortTitle} · Sugestão
                             </p>
                             <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--ac,#9270E8)]">
@@ -871,7 +1014,7 @@ export const HubHome: React.FC = () => {
                             </span>
                           </div>
                         </div>
-                        <span className="text-xs font-extrabold font-mono tabular-nums text-[#7E92AA] dark:text-[#8DD4EB] shrink-0">
+                        <span className="text-xs font-extrabold font-mono tabular-nums text-[#5B728E] dark:text-[#8DD4EB] shrink-0">
                           0{idx + 1}
                         </span>
                       </button>
@@ -889,7 +1032,8 @@ export const HubHome: React.FC = () => {
                       key={tool.id}
                       type="button"
                       onClick={() => openTool(tool)}
-                      className="group w-full text-left rounded-2xl bg-white dark:bg-[#1F3257] p-3.5 shadow-[0_10px_24px_-14px_rgba(15,35,66,0.2)] hover:shadow-[0_14px_28px_-12px_rgba(146,112,232,0.35)] transition-all flex items-center justify-between gap-3 cursor-pointer"
+                      {...spotlightHandlers}
+                      className="group stalo-spotlight-card w-full text-left rounded-2xl bg-white dark:bg-[#1F3257] p-3.5 shadow-[0_10px_24px_-14px_rgba(15,35,66,0.2)] hover:shadow-[0_14px_28px_-12px_rgba(146,112,232,0.35)] transition-all flex items-center justify-between gap-3 cursor-pointer"
                     >
                       <div className="flex items-start gap-3 min-w-0">
                         <div className="w-9 h-9 rounded-xl bg-[var(--ac-soft)] text-[var(--ac,#9270E8)] flex items-center justify-center shrink-0 mt-0.5">
@@ -899,7 +1043,7 @@ export const HubHome: React.FC = () => {
                           <p className="text-xs font-extrabold text-[#10203A] dark:text-white truncate">
                             {tool.name}
                           </p>
-                          <p className="text-[11px] text-[#5B6D85] dark:text-[#9FB4CF] truncate">
+                          <p className="text-[11px] text-[#475C76] dark:text-[#A9C0DA] truncate">
                             {cat.shortTitle}
                           </p>
                           <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--ac,#9270E8)]">
@@ -920,7 +1064,7 @@ export const HubHome: React.FC = () => {
                   <p className="text-xs font-bold text-[#10203A] dark:text-white">
                     Nenhum favorito fixado
                   </p>
-                  <p className="text-[11px] text-[#5B6D85] dark:text-[#9FB4CF] leading-relaxed">
+                  <p className="text-[11px] text-[#475C76] dark:text-[#A9C0DA] leading-relaxed">
                     Toque na estrela de qualquer ferramenta para fixá-la no Dock e aqui.
                   </p>
                   <button
@@ -963,7 +1107,7 @@ export const HubHome: React.FC = () => {
                         <p className="text-xs font-extrabold text-[#10203A] dark:text-white truncate">
                           {art.fileName}
                         </p>
-                        <p className="text-[11px] text-[#5B6D85] dark:text-[#9FB4CF] truncate">
+                        <p className="text-[11px] text-[#475C76] dark:text-[#A9C0DA] truncate">
                           {art.toolName} · {formatBytesShort(art.sizeBytes)}
                         </p>
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--ac,#9270E8)]">
@@ -980,7 +1124,7 @@ export const HubHome: React.FC = () => {
                   <p className="text-xs font-bold text-[#10203A] dark:text-white">
                     Nenhuma saída nesta sessão
                   </p>
-                  <p className="text-[11px] text-[#5B6D85] dark:text-[#9FB4CF] leading-relaxed">
+                  <p className="text-[11px] text-[#475C76] dark:text-[#A9C0DA] leading-relaxed">
                     Miniaturas de imagens, PDFs e pacotes ZIP gerados nesta sessão aparecerão aqui.
                   </p>
                 </div>
@@ -989,7 +1133,7 @@ export const HubHome: React.FC = () => {
         </div>
 
         <div className="pt-2 hidden sm:block">
-          <SideStudioIllustration className="w-full max-w-[260px] mx-auto h-auto" />
+          <SideStudioIllustration className="w-full max-w-[250px] mx-auto h-auto" />
         </div>
       </aside>
     </div>

@@ -23,11 +23,8 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '../liqui/menu';
-import {
-  Toaster,
-  ToastProvider,
-  useToast,
-} from '../liqui/toast';
+import { Toaster as SonnerToaster, toast as sonnerToast } from 'sonner';
+import { ToastProvider } from '../liqui/toast';
 import { GlassButton, type GlassButtonSize } from '../liquid-glass/glass-button';
 import { GlassTabs, type GlassTabOption } from '../liquid-glass/glass-tabs';
 import {
@@ -48,28 +45,100 @@ import { cn } from '../../lib/utils';
    1. LIQUI DESIGN SURFACES (Cards, Panels, Modals, Popovers, Progress, Toasts)
    ============================================================================ */
 
-export { ToastProvider as StaloToastProvider, Toaster as StaloToaster };
+export { ToastProvider as StaloToastProvider };
 export { Popover as StaloPopover, PopoverTrigger as StaloPopoverTrigger, PopoverContent as StaloPopoverContent };
 
+/**
+ * Responsive Sonner Toaster styled for STALO Glass.
+ * - On mobile (< 768px): anchored at top-center below header so it NEVER overlaps MobileBottomNav.
+ * - On desktop (>= 768px): anchored at bottom-right with smooth glass stack.
+ */
+export const StaloToaster: React.FC = () => {
+  const { settings } = useHub();
+  const [isMobile, setIsMobile] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = () => setIsMobile(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return (
+    <SonnerToaster
+      theme={settings.theme === 'light' ? 'light' : 'dark'}
+      position={isMobile ? 'top-center' : 'bottom-right'}
+      richColors
+      closeButton
+      visibleToasts={4}
+      gap={10}
+      offset={isMobile ? 68 : 20}
+      mobileOffset={{ top: 'calc(env(safe-area-inset-top, 0px) + 64px)', left: 12, right: 12 }}
+      toastOptions={{
+        classNames: {
+          toast:
+            'stalo-sonner-toast !border !border-white/70 dark:!border-[#8DD4EB]/22 !bg-white/90 dark:!bg-[#132240]/92 !text-[#10203A] dark:!text-[#F4F8FC]',
+          title: '!font-bold !text-[13px]',
+          description: '!text-[12px] !text-[#5B6D85] dark:!text-[#9FB4CF]',
+        },
+      }}
+    />
+  );
+};
+
 export function useStaloToast() {
-  const manager = useToast();
   return {
-    ...manager,
-    toast: (opts: { title: string; description?: string; variant?: 'success' | 'info' | 'danger' }) =>
-      manager.add({
-        title: opts.title,
-        description: opts.description,
-        type: opts.variant || 'info',
-        timeout: 3600,
-      }),
+    toast: (opts: { title: string; description?: string; variant?: 'success' | 'info' | 'danger' | 'warning' }) => {
+      const duration = 3800;
+      if (opts.variant === 'success') {
+        sonnerToast.success(opts.title, { description: opts.description, duration });
+      } else if (opts.variant === 'danger') {
+        sonnerToast.error(opts.title, { description: opts.description, duration });
+      } else if (opts.variant === 'warning') {
+        sonnerToast.warning(opts.title, { description: opts.description, duration });
+      } else {
+        sonnerToast.info(opts.title, { description: opts.description, duration });
+      }
+    },
   };
+}
+
+/**
+ * Lightweight pointer-tracking spotlight handler for interactive STALO Glass cards.
+ * Only tracks mouse pointers (zero overhead on touch/mobile or reduced-effects).
+ */
+export function useCardSpotlight(enabled = true) {
+  const { settings, appearanceState } = useHub();
+  const active =
+    enabled &&
+    !settings.reduceEffects &&
+    appearanceState.effective !== 'classic' &&
+    !appearanceState.capabilities.isLowPowerOrSoftware;
+
+  const onPointerMove = React.useCallback(
+    (e: React.PointerEvent<HTMLElement>) => {
+      if (!active || e.pointerType !== 'mouse') return;
+      const el = e.currentTarget;
+      const rect = el.getBoundingClientRect();
+      el.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+      el.style.setProperty('--my', `${e.clientY - rect.top}px`);
+    },
+    [active]
+  );
+
+  return active ? { onPointerMove } : {};
 }
 
 interface StaloPanelProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Use live LiquiGlass SVG refraction surface in liquid modes (best for hero/featured panels, not huge grids) */
   refract?: boolean;
-  /** Interactive hover elevation */
+  /** Interactive hover elevation + pointer spotlight */
   interactive?: boolean;
+  /** Enable interactive pointer spotlight glow */
+  spotlight?: boolean;
   /** Custom LiquiGlass overrides */
   glass?: Partial<LiquiGlassProps>;
   /** Corner radius for LiquiGlass (default 24) */
@@ -79,30 +148,40 @@ interface StaloPanelProps extends React.HTMLAttributes<HTMLDivElement> {
 export const StaloPanel: React.FC<StaloPanelProps> = ({
   refract = false,
   interactive = false,
+  spotlight = true,
   glass,
   radius = 24,
   className,
   children,
+  onPointerMove,
   ...rest
 }) => {
   const { appearanceState } = useHub();
   const isGlass = appearanceState.effective !== 'classic';
+  const spotlightHandlers = useCardSpotlight(isGlass && spotlight);
+
+  const handlePointerMove: React.PointerEventHandler<HTMLDivElement> = (e) => {
+    spotlightHandlers.onPointerMove?.(e);
+    onPointerMove?.(e);
+  };
 
   if (isGlass && refract) {
     return (
       <LiquiGlass
         radius={radius}
-        blur={1.2}
-        frost={0.48}
-        refraction={52}
-        bezel={20}
+        blur={1.4}
+        frost={0.54}
+        refraction={58}
+        bezel={22}
         {...glass}
         className={cn(
           'block transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]',
           interactive && 'hover:-translate-y-0.5',
+          spotlight && 'stalo-spotlight-card',
           className
         )}
         contentClassName="w-full h-full"
+        onPointerMove={handlePointerMove as any}
         {...(rest as any)}
       >
         {children}
@@ -112,9 +191,11 @@ export const StaloPanel: React.FC<StaloPanelProps> = ({
 
   return (
     <div
+      onPointerMove={handlePointerMove}
       className={cn(
         'rounded-[24px] bg-white dark:bg-[#192948] border border-[#E4F2F9] dark:border-[#273C63] hub-card-shadow',
         isGlass && 'stalo-glass-surface',
+        isGlass && spotlight && 'stalo-spotlight-card',
         isGlass && interactive && 'stalo-glass-interactive',
         className
       )}

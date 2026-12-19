@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { Group, Panel, Separator } from 'react-resizable-panels';
 import { CardItem, CropBox, ImpositionResult, ProgressState, SheetSettings } from './types/card';
 import { Header } from './components/Header';
 import { UploadArea } from './components/UploadArea';
@@ -65,6 +66,17 @@ export const CardCutterStudio: React.FC = () => {
   const [customPagesOverride, setCustomPagesOverride] = useState<any[] | null>(null);
   const [isDuplexModalOpen, setIsDuplexModalOpen] = useState(false);
   const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => setIsDesktop(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   // Auto-save settings on change
   useEffect(() => {
@@ -518,23 +530,61 @@ export const CardCutterStudio: React.FC = () => {
           </div>
         )}
 
-        {/* Tab 3: Visualização das Folhas & Impressão */}
-        {activeTab === 'preview' && (
-          <div className="space-y-6">
-            <SheetPreview
-              pages={effectiveImposition.pages}
-              cards={cards}
-              settings={settings}
-              imposition={effectiveImposition}
-              onGeneratePdf={handleGeneratePdf}
-              onResetAutoLayout={() => setCustomPagesOverride(null)}
-              onSwapPlacements={handleSwapPlacements}
-              onRotateCard={handleRotateCard}
-              isGeneratingPdf={isGeneratingPdf}
-              onUpdateSettings={(partial) => setSettings((prev) => ({ ...prev, ...partial }))}
-            />
-          </div>
-        )}
+        {/* Tab 3: Visualização das Folhas & Impressão (Resizable Split Panels on Desktop) */}
+        {activeTab === 'preview' &&
+          (isDesktop ? (
+            <div className="min-h-[640px] rounded-2xl border border-[#24395E] overflow-hidden bg-[#0E1A30]">
+              <Group orientation="horizontal" className="min-h-[640px] w-full">
+                <Panel defaultSize="34%" minSize="25%" maxSize="50%" className="overflow-y-auto p-4 max-h-[80dvh]">
+                  <SettingsPanel
+                    settings={settings}
+                    onChangeSettings={setSettings}
+                    imposition={effectiveImposition}
+                    cardsCount={cards.length}
+                    cards={cards}
+                    onAutoCropAll={handleAutoCropAll}
+                    onMountSheets={handleMountSheets}
+                    onGeneratePdf={handleGeneratePdf}
+                    isGeneratingPdf={isGeneratingPdf}
+                    onOpenDuplexManager={() => setIsDuplexModalOpen(true)}
+                  />
+                </Panel>
+                <Separator
+                  className="stalo-resize-handle bg-[#1B2D4E]"
+                  aria-label="Redimensionar ajustes e prévia da folha"
+                />
+                <Panel defaultSize="66%" minSize="45%" className="overflow-y-auto p-4 max-h-[80dvh]">
+                  <SheetPreview
+                    pages={effectiveImposition.pages}
+                    cards={cards}
+                    settings={settings}
+                    imposition={effectiveImposition}
+                    onGeneratePdf={handleGeneratePdf}
+                    onResetAutoLayout={() => setCustomPagesOverride(null)}
+                    onSwapPlacements={handleSwapPlacements}
+                    onRotateCard={handleRotateCard}
+                    isGeneratingPdf={isGeneratingPdf}
+                    onUpdateSettings={(partial) => setSettings((prev) => ({ ...prev, ...partial }))}
+                  />
+                </Panel>
+              </Group>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <SheetPreview
+                pages={effectiveImposition.pages}
+                cards={cards}
+                settings={settings}
+                imposition={effectiveImposition}
+                onGeneratePdf={handleGeneratePdf}
+                onResetAutoLayout={() => setCustomPagesOverride(null)}
+                onSwapPlacements={handleSwapPlacements}
+                onRotateCard={handleRotateCard}
+                isGeneratingPdf={isGeneratingPdf}
+                onUpdateSettings={(partial) => setSettings((prev) => ({ ...prev, ...partial }))}
+              />
+            </div>
+          ))}
       </main>
 
       {/* Duplex Pairing Manager Modal */}

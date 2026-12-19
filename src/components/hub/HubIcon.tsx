@@ -1,4 +1,5 @@
 import React from 'react';
+import { LucideAnimatedWrapper } from '../ui/LucideAnimated';
 import {
   Archive,
   ArrowLeftRight,
@@ -131,10 +132,19 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   Zap,
 };
 
-export const HubIcon: React.FC<{ name: string; className?: string }> = ({
+export const HubIcon: React.FC<{ name: string; className?: string; animated?: boolean }> = ({
   name,
   className = 'w-5 h-5',
+  animated = true,
 }) => {
   const IconComp = ICON_MAP[name] || Wrench;
-  return <IconComp className={className} />;
+  if (!animated) {
+    return <IconComp className={className} />;
+  }
+  return (
+    <LucideAnimatedWrapper iconName={name}>
+      <IconComp className={className} />
+    </LucideAnimatedWrapper>
+  );
 };
+

@@ -24,6 +24,7 @@ import { HubLogo } from './HubLogo';
 import { PWAInstallButton } from '../PWAInstallButton';
 import { LiquiGlass } from '@liqui-design/glass';
 import { StaloButton } from '../ui/StaloGlass';
+import { LucideAnimatedWrapper } from '../ui/LucideAnimated';
 
 interface HubSidebarProps {
   mobileOpen: boolean;
@@ -178,11 +179,24 @@ export const HubSidebar: React.FC<HubSidebarProps> = ({ mobileOpen, onCloseMobil
                         <span
                           className={
                             highlighted
-                              ? 'text-[#9270E8] dark:text-[#A78BFA]'
-                              : 'text-[#1E3A5F]/75 dark:text-[#8DD4EB]'
+                              ? 'text-[var(--ac,#9270E8)] dark:text-[#A78BFA]'
+                              : 'text-[#1E3A5F]/80 dark:text-[#8DD4EB]'
                           }
                         >
-                          {item.icon}
+                          <LucideAnimatedWrapper
+                            active={highlighted}
+                            kind={
+                              item.id === 'configuracoes'
+                                ? 'spin'
+                                : item.id === 'favoritos'
+                                ? 'sparkle'
+                                : item.id === 'grafica_impressao'
+                                ? 'pulse'
+                                : 'lift'
+                            }
+                          >
+                            {item.icon}
+                          </LucideAnimatedWrapper>
                         </span>
                         {!collapsed && (
                           <span className="truncate whitespace-nowrap">{item.label}</span>

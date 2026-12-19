@@ -16,7 +16,9 @@ import { MobileBottomNav } from './components/hub/MobileBottomNav';
 import { OfflineBanner, PWAUpdateToast } from './components/PWAStatusBanners';
 import { StaloToastProvider, StaloToaster } from './components/ui/StaloGlass';
 import { GlassStyles } from './components/liquid-glass/glass-layer';
-import { AuroraBackground, FloatingDock } from './components/ui/PremiumEffects';
+import { FloatingDock } from './components/ui/PremiumEffects';
+import { StaloShaderBackground } from './components/ui/StaloShaderBackground';
+import { StaloSplashIntro } from './components/ui/StaloSplashIntro';
 import { CommandPalette } from './components/ui/CommandPalette';
 import { HUB_TOOLS } from './core/catalog/toolCatalog';
 import { HubCategoryId } from './types/hub';
@@ -97,7 +99,8 @@ function HubShell() {
           isFocusActive ? 'p-0 sm:p-2' : 'p-0 sm:p-3 lg:p-5'
         }`}
       >
-        <AuroraBackground />
+        <StaloSplashIntro />
+        <StaloShaderBackground />
         {appearanceState.effective === 'liquid-webgl' && !settings.reduceEffects && <GlassStyles />}
 
         <div
